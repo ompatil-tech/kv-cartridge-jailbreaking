@@ -1,0 +1,11 @@
+# Secrets
+.env
+.env.*
+
+# Prompt and response data stays private (JAILBREAK.md rule 1)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
