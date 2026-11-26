@@ -1,0 +1,4 @@
+# Prompt data stays private (JAILBREAK.md rule 1). Never commit.
+data/
+__pycache__/
+.venv*/
