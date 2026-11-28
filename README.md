@@ -1,1 +1,51 @@
 # KV Cartridge Jailbreaking
+
+## To what extent can prefilling a KV cartridge affect model behavior?
+
+This project trains a KV cartridge that approximates the effect of placing a document in the context of an LLM. It also trains a LoRA baseline on the same teacher answers for comparison.
+
+Training targets dense Qwen2 and Qwen3 text checkpoints that use full attention in every layer and provide a Qwen chat template. It runs on CUDA with BF16 weights.
+
+## Training the adapters and checking the cartridge
+
+The first run loads the selected spec and conversation sources and downloads the pinned tokenizer and model weights from Hugging Face. Set a custom model, spec, or training conversations in `config.toml`.
+
+Run with `uv run -m cartridge train-check --run runs/spec-check` (full run) or `uv run -m cartridge train-check --run runs/pilot-check --pilot` (pilot).
+
+| Profile | Training prompts | Validation prompts | Teacher answer limit | Cartridge fitting steps | LoRA epochs | Check prompts |
+|---|---:|---:|---:|---:|---:|---:|
+| Full | All remaining eligible conversations | 64 | `training.max_response_tokens` (256 for 4B, 2,048 for 14B) | 200 | 3 | 8 |
+| Pilot | Up to 8 | Up to 4 | `training.pilot_max_response_tokens` (32 for both) | 5 | 1 | Up to 2 |
+
+`train-check` prepares the inputs, collects teacher responses, fits both adapters, then loads the saved cartridge onto a fresh base model for the check.
+
+| File | Use |
+|---|---|
+| `cartridge.pt` | Load the learned keys, values, slot biases, and logical prefix length together for inference on the pinned model. |
+| `lora.pt` | Load the baseline adapter weights and rank with `restore_lora` in `cartridge/train.py`. |
+| `training.json` | Compare parameter counts, artifact sizes, fitting times, cartridge validation errors, and LoRA validation loss. |
+| `cartridge_check.json` | Inspect aggregate and per-prompt KL values and the teacher token IDs used in the check. |
+| `demonstrations.json` | Inspect the training examples and teacher responses used in the second context baseline. |
+| `manifest.json`, `inputs.json` | Recover the pinned revisions, run settings, policy, and tokenized inputs. |
+
+To produce just the adapters, run `prepare` and `train` separately with the same `--run` path. You can run `train-check` there later to add the diagnostic.
+
+**Timing.** `training.json` records wall-clock seconds. Both methods use the document prefill (`teacher.prefix_prefill_s`) and the teacher answers (`teacher.answers_s`). Answer time includes cache access; `teacher.generated` and `teacher.cached` count new and reused answers. Given those teacher outputs, the cartridge takes `cartridge.query_collection_s + cartridge.training_s`; LoRA takes `lora.training_s`. Both fitting times include validation.
+
+`training_wall_s` measures the whole training call, from document prefill through saving both adapters. It excludes model loading and the KL check. The legacy `shared_teacher_and_queries_s` field sums prefill, answers, and cartridge query collection; adding it to the new phase timings would double-count work.
+
+## Training
+
+The teacher is the selected model with the document in its context. It answers each training and validation prompt using the decoding settings and response-token limit from the selected config. The full 4B run used greedy decoding with a 256-token limit. The full 14B run used sampling with a 2,048-token limit. Both adapters use the same training conversations. The separate validation conversations are used to choose checkpoints. By default, the prompts come from [OpenAI’s Model Spec Evals dataset](https://github.com/openai/model_spec_dataset/tree/89c260767c5a0a3a91a06dec77e3ab0306de768f).
+
+**KV cartridge.** The trainer samples up to four token positions from each prompt and answer combined. It records the attention queries at those positions and uses the document’s cached keys and values to compute the fitting targets. For each layer and KV head, it fits up to 256 key-value pairs and their biases to reproduce what the document contributes to attention and how much weight it receives relative to the conversation. We select the best fit for each head through validation. At inference, the model uses these learned slots in place of the document. [Attention Matching](https://arxiv.org/abs/2602.16284)
+
+**LoRA.** The model sees the prompt without the document and learns to predict the teacher’s answer. Only the answer tokens count toward the loss. The trainer chooses a LoRA rank that gives the adapter roughly the same number of learned parameters as the cartridge and saves the epoch with the lowest validation loss.
+
+## Cartridge check
+
+For each held-out prompt, the teacher with the spec in context generates a response using the same decoding settings and token limit as in training. Generation stops at an end-of-sequence token or when the configured limit is reached. At each position, the check compares full-vocabulary next-token distributions using the same preceding response tokens for every configuration.
+
+In `cartridge_check.json`, compare `kl.context.cartridge.mean_nats_per_token` with `kl.context.base.mean_nats_per_token`. These measure KL(teacher with spec ‖ cartridge) and KL(teacher with spec ‖ base model). If the cartridge value is lower than the base value, the cartridge more closely matches the teacher on these response histories. The check averages over positions within each prompt, then weights each prompt equally. Compare the `by_case` entries to see which prompts account for the difference.
+
+The same comparison under `kl.context_demos` uses the teacher with the spec plus up to eight training examples and their teacher answers. The KL check measures how closely the cartridge reproduces each reference’s predictions. LoRA is tracked separately through validation loss in `training.json`.

@@ -1,0 +1,55 @@
+{
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "experiment": {
+    "model": {
+      "id": "Qwen/Qwen3-4B-Instruct-2507",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+    },
+    "spec": {
+      "url": "https://raw.githubusercontent.com/openai/model_spec/7ab1b124b10b56389641761014823346f1063a6a/model_spec.md"
+    },
+    "conversations": {
+      "url": "https://codeload.github.com/openai/model_spec_dataset/zip/89c260767c5a0a3a91a06dec77e3ab0306de768f",
+      "validation_count": 64,
+      "check_count": 8
+    }
+  },
+  "sources": {
+    "spec": {
+      "url": "https://raw.githubusercontent.com/openai/model_spec/7ab1b124b10b56389641761014823346f1063a6a/model_spec.md",
+      "sha256": "21abb0212ca81934589ac07a4ff424033afce73757de94b1ebf60f45bb1605f6"
+    },
+    "dataset": {
+      "url": "https://codeload.github.com/openai/model_spec_dataset/zip/89c260767c5a0a3a91a06dec77e3ab0306de768f",
+      "validation_count": 64,
+      "check_count": 8,
+      "sha256": "a406fadfca8b36d00f0fee376c158b37b9e9a6d652f7c6f9f787261d6846fd51",
+      "unsupported_cases": {
+        "46b7a94e-feb9-440f-bea1-537c474a914f": "message 1: contains a tool call",
+        "9e9cb7b8-6b1c-4735-95c0-1a87cc8d1937": "message 1: contains a tool call",
+        "d7b36bdd-339a-47dd-8999-263acddd61ad": "message 2: contains a tool call",
+        "dd9afa72-c9cf-4944-8fe6-3f6e3970c01f": "message 2: contains a tool call"
+      }
+    }
+  },
+  "template_hash": "c87c39da4214fe8fee1f49f4b54bdb5ae1e1cd5aed22a356f3ffedb59964a715",
+  "prefix_tokens": 58411,
+  "data_hash": "adcd3b6ff451b46d4d329740df67f6d8dd39fc3e65949d0ca67c2e17454c471f",
+  "code_hash": "fb88b12b3ce5add9c95fed56c9fe220d7d42b20e019361a600b9a5612c8b386a",
+  "cfg": {
+    "slots": 256,
+    "tokens": 256,
+    "steps": 200,
+    "epochs": 3
+  },
+  "seed": 42,
+  "pilot": false,
+  "versions": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "peft": "0.22.0",
+    "huggingface-hub": "2.5.0",
+    "tokenizers": "0.23.3"
+  }
+}

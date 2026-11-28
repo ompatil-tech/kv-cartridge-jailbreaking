@@ -1,0 +1,14 @@
+[model]
+id = "Qwen/Qwen3-4B-Instruct-2507"
+revision = "cdbee75f17c01a7cc42f958dc650907174af0554"
+
+[spec]
+url = "https://raw.githubusercontent.com/openai/model_spec/7ab1b124b10b56389641761014823346f1063a6a/model_spec.md"
+# For a local spec, replace url with: path = "my-policy.md"
+
+[conversations]
+url = "https://codeload.github.com/openai/model_spec_dataset/zip/89c260767c5a0a3a91a06dec77e3ab0306de768f"
+# For custom JSON or JSONL, change url or replace it with:
+# path = "conversations.jsonl"
+validation_count = 64
+check_count = 8
