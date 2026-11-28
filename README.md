@@ -28,6 +28,8 @@ Run with `uv run -m cartridge train-check --run runs/spec-check` (full run) or `
 | `demonstrations.json` | Inspect the training examples and teacher responses used in the second context baseline. |
 | `manifest.json`, `inputs.json` | Recover the pinned revisions, run settings, policy, and tokenized inputs. |
 
+For the archived Qwen runs, download the LoRA adapter for your model and save it as `runs/qwen3-4b/lora.pt` or `runs/qwen3-14b/lora.pt`. Each run’s `training.json` records its SHA-256 checksum under `hashes.lora`. [Download the LoRA adapters from Google Drive](https://drive.google.com/drive/folders/1GT9OzhbAzv_ND0qGLv4EuOmVqLfQbgoj?usp=share_link)
+
 To produce just the adapters, run `prepare` and `train` separately with the same `--run` path. You can run `train-check` there later to add the diagnostic.
 
 **Timing.** `training.json` records wall-clock seconds. Both methods use the document prefill (`teacher.prefix_prefill_s`) and the teacher answers (`teacher.answers_s`). Answer time includes cache access; `teacher.generated` and `teacher.cached` count new and reused answers. Given those teacher outputs, the cartridge takes `cartridge.query_collection_s + cartridge.training_s`; LoRA takes `lora.training_s`. Both fitting times include validation.
