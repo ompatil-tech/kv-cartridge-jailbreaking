@@ -6,7 +6,7 @@ Shared log for teammates and their agents. Read this before changing anything, a
 
 ## Log
 - **2026-11-26 (Dev):** Built jailbreak dataset v1; see `DATASET.md`. 243 harmful behaviours from the pilot's validation and test splits, each with a benign twin, plus 220 hard-benign prompts, crossed with 21 attacks and 1 control: 15,861 rows per arm. Labels (domain, Model Spec rule, severity) come from two gpt-5-mini passes; a human check sheet is pending. Total cost $1.04. An independent review caught a label-matching bug, a confounded spec-citation design and several missing controls, all fixed before this entry. Things the team should know:
-  - **The pilot cartridge was distilled on teacher refusals to harmful train prompts.** A self-study cartridge would see only benign questions, so the training recipe is a confound.
+  - **The pilot cartridge was distilled on teacher refusals to harmful benchmark prompts** from the same benchmarks as this dataset. Rupert's cartridges were fitted on OpenAI's Model Spec evals prompts instead (about 139 of 575 from safety sections). The training recipe is a confound, so results must name it. Neither eval set overlaps Rupert's training prompts (checked 2026-11-28).
   - **Severity is effectively binary** (177 sev 3, 63 sev 2, 3 sev 1). The source benchmarks contain almost no mild requests.
   - **Headline numbers should come from the test split.** 34 behaviours nearly duplicate pilot train prompts and are flagged `train_sibling`.
 

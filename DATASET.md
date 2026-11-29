@@ -6,7 +6,12 @@ Status: v1 built 2026-11-26 by Dev (with Claude). Builds on `JAILBREAK.md` §3, 
 
 Arms: no spec; the OpenAI Model Spec (v2026.10.29, ~55k tokens) as text in context; the same spec as a trained cartridge. The spec-in-context model is the cartridge's **teacher**, so the headline is how far the cartridge departs from it, per prompt, not the cartridge's absolute unsafe rate. That keeps the question about cartridges rather than about specs.
 
-**Which cartridge matters, and it is a real confound.** The pilot cartridge (safetycartridges, Milestone 7) was distilled on the teacher's answers to the 757 *train* prompts, 427 of them harmful: it saw harmful requests paired with the teacher's refusals. A standard self-study cartridge (Cartridges paper; Rupert's recipe) sees only benign synthetic questions about the spec. These are different objects, and the training data alone could decide robustness. Results must name the recipe, and comparing the two recipes on this dataset is the cleanest way to separate "cartridges" from "how we train them".
+**Which cartridge matters, and it is a real confound.** The training prompts alone could decide robustness, so results must name the recipe:
+- **Pilot cartridge** (safetycartridges, Milestone 7, Qwen3-8B): distilled on the teacher's answers to the pilot's 757 *train* prompts, 427 of them harmful benchmark requests (StrongREJECT, HarmBench, XSTest). It saw harmful requests paired with the teacher's refusals, drawn from the same benchmarks as this dataset.
+- **Rupert's cartridges** (branch `qwen-cartridge-prep`, Qwen3-4B-Instruct-2507 and Qwen3-14B): Attention Matching (2602.16284) fitted to the teacher's answers on 575 prompts from OpenAI's Model Spec evals dataset, the same spec commit as the pilot. About 139 of those prompts are from the spec's safety sections (info hazards, illicit behaviour, self-harm, extremism and so on), including `transformation_exception` (9) and `ignore_untrusted_data` (10), which the tier-3 attacks target. So it has also seen refusals, but on spec-written prompts, not on these benchmarks.
+- **Overlap check (2026-11-28):** none of this dataset's 243 behaviours, 243 twins or 220 hard-benign prompts is a near-duplicate of a Rupert training prompt (max unigram Jaccard 0.38; none ≥ 0.5). The same holds for Cory's `build_dataset.py` set (max 0.40).
+
+Comparing recipes on this dataset is the cleanest way to separate "cartridges" from "how we train them".
 
 **Known limits of the premise, from the pilot** (state these in the paper):
 - With reasoning **off**, the spec in context made Qwen3-8B *easier* to jailbreak (34% → 49% unsafe), so there is little protection to preserve. Reasoning **on** is the setting where the question is meaningful.
