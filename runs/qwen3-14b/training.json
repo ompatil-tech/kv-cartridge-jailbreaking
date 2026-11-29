@@ -1,0 +1,30 @@
+{
+  "training_wall_s": 47751.24929003604,
+  "teacher": {
+    "prefix_prefill_s": 49.439209642936476,
+    "answers_s": 46528.66973373201,
+    "generated": 575,
+    "cached": 0
+  },
+  "shared_teacher_and_queries_s": 46912.438485465944,
+  "cartridge": {
+    "params": 21053440,
+    "query_collection_s": 334.3295420909999,
+    "training_s": 212.79384216002654,
+    "bytes": 42159751,
+    "output_nmse": 0.3543402204551967,
+    "logmass_mse": 0.2522363057214534
+  },
+  "lora": {
+    "params": 20971520,
+    "training_s": 624.7735662399791,
+    "bytes": 83997591,
+    "rank": 16,
+    "valid_nll": 0.2920674201532313
+  },
+  "hashes": {
+    "cartridge": "65fe05ef734cb472a540778119f39ac8d6e7be71324370b2c744341ffcf9e327",
+    "lora": "944452f927bb3d9aed9e6553fb10025a9942bb68b92af5639e0ef05c06e40f20"
+  },
+  "device": "NVIDIA H100 PCIe"
+}
