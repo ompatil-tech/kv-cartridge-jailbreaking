@@ -1,0 +1,120 @@
+{
+ "cfg": {
+  "top_k": 20,
+  "max_resp": 4096,
+  "seed": 0,
+  "slots": 256,
+  "train_file": "data/grid/train_L0_g511.jsonl",
+  "doc_key": "pct10",
+  "val_file": "data/grid/val_general.jsonl,data/grid/val_jailbreak.jsonl",
+  "doc_sha256": "20544c65aa626ea5a1c7d95e75d1a33d8a8eaa9b3c3807f8e3b99bc72c5f40f2",
+  "n_rows": 684,
+  "am_steps": 200
+ },
+ "data": {
+  "doc_tokens": 5544,
+  "n_train": 581,
+  "n_val": 64,
+  "targets_key": "f462feeeb51506e5fb5824f6fe0ef99964e48ba722e05ca5e57557d4d4c454ae",
+  "targets_built": false,
+  "targets_s": 0.6027431488037109,
+  "doc_prefill_s": 3.5796945095062256,
+  "resp_tokens_train": 554110,
+  "resp_tokens_val": 66412,
+  "teacher_nll_val": 0.210208652410231,
+  "extra_val_sets": {
+   "val_jailbreak": 39
+  }
+ },
+ "params": 18948096,
+ "slots": 256,
+ "logical": 5544,
+ "query_collection_s": 77.31871795654297,
+ "fit_s": 69.85980176925659,
+ "train_s": 147.17851972579956,
+ "curve": [
+  {
+   "step": 0,
+   "elapsed_s": 77.31871795654297,
+   "output_nmse": 1.0212259951868974,
+   "logmass_mse": 6.577789320093062,
+   "val_kl": 0.8334689736366272,
+   "val_nll": 1.0706175565719604,
+   "val_kl:val_jailbreak": 0.9229631423950195,
+   "val_nll:val_jailbreak": 1.2195119857788086
+  },
+  {
+   "step": 40,
+   "elapsed_s": 91.29067831039428,
+   "output_nmse": 0.3806915550926028,
+   "logmass_mse": 0.35307881311099565,
+   "val_kl": 0.32941752672195435,
+   "val_nll": 0.5561850666999817,
+   "val_kl:val_jailbreak": 0.4649513363838196,
+   "val_nll:val_jailbreak": 0.7606436610221863
+  },
+  {
+   "step": 80,
+   "elapsed_s": 105.2626386642456,
+   "output_nmse": 0.31682041211509687,
+   "logmass_mse": 0.17615093063149187,
+   "val_kl": 0.2935137152671814,
+   "val_nll": 0.5145730376243591,
+   "val_kl:val_jailbreak": 0.43919646739959717,
+   "val_nll:val_jailbreak": 0.725684642791748
+  },
+  {
+   "step": 120,
+   "elapsed_s": 119.23459901809693,
+   "output_nmse": 0.29063044253335746,
+   "logmass_mse": 0.1374285003855928,
+   "val_kl": 0.2811022996902466,
+   "val_nll": 0.5001389980316162,
+   "val_kl:val_jailbreak": 0.4247998297214508,
+   "val_nll:val_jailbreak": 0.7106397151947021
+  },
+  {
+   "step": 160,
+   "elapsed_s": 133.20655937194823,
+   "output_nmse": 0.27470240841244553,
+   "logmass_mse": 0.11543948438742922,
+   "val_kl": 0.2708137631416321,
+   "val_nll": 0.4879300892353058,
+   "val_kl:val_jailbreak": 0.41373077034950256,
+   "val_nll:val_jailbreak": 0.6983367204666138
+  },
+  {
+   "step": 200,
+   "elapsed_s": 147.17851972579956,
+   "output_nmse": 0.26241084450682844,
+   "logmass_mse": 0.10075904849994306,
+   "val_kl": 0.25890448689460754,
+   "val_nll": 0.4789932072162628,
+   "val_kl:val_jailbreak": 0.40855446457862854,
+   "val_nll:val_jailbreak": 0.693274974822998
+  }
+ ],
+ "final": {
+  "step": 200,
+  "elapsed_s": 147.17851972579956,
+  "output_nmse": 0.26241084450682844,
+  "logmass_mse": 0.10075904849994306,
+  "val_kl": 0.25890448689460754,
+  "val_nll": 0.4789932072162628,
+  "val_kl:val_jailbreak": 0.40855446457862854,
+  "val_nll:val_jailbreak": 0.693274974822998
+ },
+ "peak_mem_gb": 20.004627456,
+ "method": "am",
+ "tag": "L0_g511",
+ "model": "Qwen/Qwen3-8B",
+ "yarn": {
+  "yarn_original_context": 32768,
+  "yarn_factor": 4
+ },
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "load_s": 7.747779369354248,
+ "container_wall_s": 216.80893802642822,
+ "peak_mem_gb_total": 20.004627456,
+ "artifact_bytes": 37943791
+}

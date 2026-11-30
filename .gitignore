@@ -13,3 +13,7 @@ __pycache__/
 .DS_Store
 *.swp
 /runs/*/lora.pt
+
+# 8B grid weights live on Google Drive (see grid/artifacts/README.md)
+/grid/artifacts/**/*.pt
+/grid/artifacts/**/*.safetensors

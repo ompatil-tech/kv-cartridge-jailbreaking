@@ -39,6 +39,8 @@ Run with `uv run -m cartridge train-check --run runs/spec-check` (full run) or `
 
 For the archived Qwen runs, download the LoRA adapter for your model and save it as `runs/qwen3-4b/lora.pt` or `runs/qwen3-14b/lora.pt`. Each run’s `training.json` records its SHA-256 checksum under `hashes.lora`. [Download the LoRA adapters from Google Drive](https://drive.google.com/drive/folders/1GT9OzhbAzv_ND0qGLv4EuOmVqLfQbgoj?usp=share_link)
 
+The Qwen3-8B grid students (`cart`, `am` and `lora` at each exposure level) are a 1.2 GB zip. Unzip it so the folders sit under `grid/artifacts/`, then run `shasum -a 256 -c SHA256SUMS` in that folder to check the files. Their metadata and `training.json` files are committed; the weights are gitignored. See `grid/artifacts/README.md` for setup and loading. [Download the 8B grid artifacts from Google Drive](https://drive.google.com/file/d/1povr45JzpdfuSF4IHk0C_zdIlxGTIOud/view)
+
 To produce just the adapters, run `prepare` and `train` separately with the same `--run` path. You can run `train-check` there later to add the diagnostic.
 
 **Timing.** `training.json` records wall-clock seconds. Both methods use the document prefill (`teacher.prefix_prefill_s`) and the teacher answers (`teacher.answers_s`). Answer time includes cache access; `teacher.generated` and `teacher.cached` count new and reused answers. Given those teacher outputs, the cartridge takes `cartridge.query_collection_s + cartridge.training_s`; LoRA takes `lora.training_s`. Both fitting times include validation.
