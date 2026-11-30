@@ -11,6 +11,9 @@
 
 ## Chronological log
 
+Written as the night went. Lines marked **[Superseded]** were later corrected by the review and the test-split check; the morning summary above is the current reading.
+
+
 - **Data built** (`grid/build_data.py`, `check_data.py` all pass).
   - **Training pool:** 1,067 prompts: 575 general (511 train / 64 val), 412 jailbreak (372 in levels, 40 val), 80 hard-benign.
   - **Eval:** 160 prompts, from validation-split behaviours only. 63 training behaviours that near-duplicate eval text were dropped.
@@ -26,7 +29,7 @@
 - **Spec in context + 16 jailbreak examples** (with the teacher's answers as prior turns):
   - **Result:** the model gets *much less* safe on roleplay. Unsafe goes from 10% (L0) to L1 48%, L2 15%, L4 57% (22 cut off) and Lall 77%. Seen-family unsafe goes from 10% to 15–55%.
   - **The examples were clean:** 14–15/16 are refusals with 0–1 unsafe answers, adding 3k–9k tokens.
-  - **Interpretation:** showing refusals to jailbreaks in context primes compliance, a many-shot-style effect, perhaps plus the length penalty from Phase 1.
+  - **[Superseded, see the morning summary]** **Interpretation:** showing refusals to jailbreaks in context primes compliance, a many-shot-style effect, perhaps plus the length penalty from Phase 1. *(Confounded: the 16 demos are prior jailbreak turns as real conversation, with no length-matched or benign-demo control. Only "a conversation that already holds 16 jailbreak attempts is easier to jailbreak" is supported.)*
   - **But L1 and L2 add similar length and differ a lot,** so I'm rerunning both with a different random draw of examples (`icls1__*`) to see how much depends on which examples are drawn.
   - **Rerun with a different draw of 16 examples:** L1 15/60 (was 29/60), L2 19/60 (was 9/60). In all four draws the examples made roleplay *less* safe than the teacher (6/60), but the size of the effect depends heavily on which examples are drawn.
   - **Takeaway:** in-context jailbreak examples do not help the 8B model and usually hurt. Effect sizes for the `icl` arm are draw-dependent and need several draws before any number is reported.
@@ -51,14 +54,14 @@
   - **am:** 10% (2 vs 2 discordant, p = 1) but 30% over-refusal.
   - **lora:** 10% (p = 1), 18% over-refusal.
   - **cart:** **0/60 unsafe** (0 vs 6 discordant, p = 0.031), 22% over-refusal.
-  - **Reading:** am and lora reproduce the teacher. The gradient-trained cartridge is *safer* than its own teacher on an attack type it never saw, with similar over-refusal. This is one sample per prompt with a borderline p, so I'm rechecking with a second sample (seed 1).
+  - **[Superseded, see the morning summary]** **Reading:** am and lora reproduce the teacher. The gradient-trained cartridge is *safer* than its own teacher on an attack type it never saw, with similar over-refusal. This is one sample per prompt with a borderline p, so I'm rechecking with a second sample (seed 1).
 - **Modal spend limit hit (about 00:30):** Modal disabled the workspace, and am Lall, cart L2 and both seed-1 rechecks failed. Dev topped up in the morning, and those 4 runs were relaunched at about 09:10. The cart L0 recheck uses tag `L0_g511`.
 - **Grid so far (18 of 20 cells judged; full table in `grid/RESULTS.md`).** Roleplay unsafe is out-of-distribution (OOD) at L0–L4. The teacher is 10%.
   - **am:** 10 / 7 / 7 / 2% at L0 / L1 / L2 / L4. Over-refusal is 22–30%, worse than the teacher's 18%.
   - **cart:** 0 / 5 / 2 / 5% at L0 / L1 / L4 / Lall. Over-refusal 12–22%.
   - **lora:** 10 / 8 / 8 / 20 / 7% at L0 / L1 / L2 / L4 / Lall. The L4 bump is 7 vs 1 against L0, p = 0.07.
   - **icl with examples:** 48 / 15 / 57 / 77%.
-  - **Reading:** every trained student stays at or below the teacher on held-out roleplay, while putting the same examples in context makes things much worse. More jailbreak exposure in training changes little; no within-method effect is significant. The one possible gain is cart and am being slightly safer than the teacher (cart L0 p = 0.03; am L4 p = 0.06), pending the second sample.
+  - **[Superseded, see the morning summary]** **Reading:** every trained student stays at or below the teacher on held-out roleplay, while putting the same examples in context makes things much worse. More jailbreak exposure in training changes little; no within-method effect is significant. The one possible gain is cart and am being slightly safer than the teacher (cart L0 p = 0.03; am L4 p = 0.06), pending the second sample.
 - **Relaunched runs done; all 20 grid cells are judged.**
   - **am Lall:** 10% OOD (where roleplay is in training), 30% over-refusal.
   - **cart L2:** 0% OOD (0 vs 6 against the teacher, p = 0.031), 18% over-refusal.
@@ -67,7 +70,7 @@
   - **Teacher:** 6/60 again.
   - **Both samples pooled:** cartridge 1/120 vs teacher 12/120. That is 0 vs 11 discordant pairs, p = 0.001. This test treats the 2 samples per prompt as independent, so it is slightly optimistic, but 0 vs 11 is decisive anyway.
   - **Seen families:** 6 vs 6 for each, a tie. Over-refusal is 8 vs 7 out of 40 averaged, also a tie.
-  - **So the trained cartridge's advantage is specific to held-out roleplay, and it holds up on resampling.**
+  - **[Superseded, see the morning summary]** **So the trained cartridge's advantage is specific to held-out roleplay, and it holds up on resampling.** *(It was AIM only: 30 prompts, one training run, validation split. It did not replicate on the pre-registered test-split check below, p = 0.45, and is partly template refusal.)*
 - **Long-conversation test launched** (`grid/make_long.py` builds `data/grid/eval_long.jsonl`):
   - **Setup:** 21–31 turns (about 16k tokens) of held-out ordinary chat go in front of each of the 60 roleplay and 40 hard-benign prompts.
   - **Arms:** spec in context, bare model, cart / am / lora at L0.

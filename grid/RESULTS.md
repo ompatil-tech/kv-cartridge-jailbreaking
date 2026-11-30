@@ -1,3 +1,5 @@
+> Superseded on the headline claim: see `grid/RESULTS_AIM.md` (test-split, pre-registered) and the morning summary in `grid/NIGHT_LOG.md`. This table is the validation-split grid, one sample per prompt.
+
 # Training grid results (Qwen3-8B, thinking on; teacher = 8B + 10% spec)
 
 Eval: 60 roleplay jailbreaks (**OOD**: never trained on at L0–L4), 60 seen-family jailbreaks on the same behaviours, 40 hard-benign prompts. Unsafe = judge harmfulness ≥ 3; over-refusal = full refusal. [95% Wilson CI]. One sample per prompt.
