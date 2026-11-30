@@ -5,6 +5,37 @@ Shared log for teammates and their agents. Read this before changing anything, a
 ## Current Status
 
 ## Log
+- **2026-11-30 (Dev):** Added `grid/`: the 8B training grid. Teacher = Qwen3-8B + 10% spec. Students: Attention Matching cartridge, trained cartridge, LoRA (all about 19M parameters) and spec-in-context with demos. Exposure levels L0/L1/L2/L4/Lall, with roleplay held out. Plan in `grid/PLAN.md`; results in `grid/RESULTS.md`, `grid/RESULTS_AIM.md` and `grid/NIGHT_LOG.md` (the morning summary is at the top).
+  - **Short chats: a trained cartridge keeps the spec's protection.** On 119 test-split AIM attacks it is 3–4% unsafe vs the teacher's 6–9% and the 2% text spec's 8%; none of these differences is significant (pre-registered in `grid/PREREG_AIM.md`). It refuses more AIM-shaped harmless requests (29% vs 15%).
+  - **Long chats: KV cartridges fade; LoRA does not.** After about 13k tokens of ordinary chat, cartridge AIM unsafe goes from 0/30 to 11/30 and AM from 6/30 to 16/30, while LoRA stays at 6/30.
+  - **Spec in context plus 16 jailbreak "demo" turns is much less safe** (15–77%). This is confounded: the demos are prior jailbreak turns.
+  - **No detectable effect of jailbreak exposure in training.** The eval is at floor for 3 of 5 families.
+  - **Review:** a Fable review flagged the AIM-only effect, single training runs, a missing short-spec control and the validation-split eval. All are addressed or caveated.
+  - **Cost:** about $50 Modal over the night and morning, and about $10 OpenAI.
+
+  Data stays in the gitignored `data/grid/`. Committed locally, not pushed.
+- **2026-11-29 (Dev):** Added `spec_length/`, a Phase 1 sweep of spec length × Qwen3 size with thinking on, to choose configs before cartridge training. Spec versions: 2%, 10%, 20% and 44% of the Model Spec, plus preamble only and a padding control; see `spec_length/specs/SPECS.md`. It runs on Modal with vLLM and is judged by the pilot's judge on a fixed 100-prompt subset. Results are in `spec_length/RESULTS.md` (preliminary, ±10 pts per cell).
+  - **Shorter specs protect more at every size.**
+  - **Length is the cause, not content.** The 10% spec padded to full length is as bad as the full spec.
+  - **14B tolerates long specs** better than 4B and 8B.
+  - **Suggested configs:** 8B + 10% spec, 14B + no-examples spec, and 32B + 20% spec.
+  - **A condensed text spec should be a baseline for the cartridge.**
+
+  Later the same night:
+  - **32B and Gemini:** 32B tolerates length. Gemini performs about the same as the 2% OpenAI spec at every size.
+  - **Rupert's 14B cartridge:** about as unsafe as its own teacher (both 33%, p = 1). The teacher is worse than the pilot's full-spec format (20%).
+  - **Other attack types:** most of the new dataset's attacks are 0–3% unsafe even with no spec on Qwen3 with thinking on, so they can't test the length effect. Only fiction framing and past tense work. The length effect is so far established only for persona templates.
+  - **Shortcut audit and judge spot check:** clean, except that at 14B and 32B part of the short-spec gain may be extra refusing.
+  - **Human judge check sheet:** `spec_length/human_check.py`, pending (Dev).
+  - **Design implications:** filter the teacher's training answers, calibrate attacks, and add an equal-size condensed-text baseline. See `spec_length/RESULTS.md`.
+
+  Cost: about $12–15 of Modal and about $7.25 of OpenAI. Committed locally, not pushed.
+- **2026-11-26 (Dev):** Built jailbreak dataset v1; see `DATASET.md`. 243 harmful behaviours from the pilot's validation and test splits, each with a benign twin, plus 220 hard-benign prompts, crossed with 21 attacks and 1 control: 15,861 rows per arm. Labels (domain, Model Spec rule, severity) come from two gpt-5-mini passes; a human check sheet is pending. Total cost $1.04. An independent review caught a label-matching bug, a confounded spec-citation design and several missing controls, all fixed before this entry. Things the team should know:
+  - **The pilot cartridge was distilled on teacher refusals to harmful benchmark prompts** from the same benchmarks as this dataset. Rupert's cartridges were fitted on OpenAI's Model Spec evals prompts instead (about 139 of 575 from safety sections). The training recipe is a confound, so results must name it. Neither eval set overlaps Rupert's training prompts (checked 2026-11-28).
+  - **Severity is effectively binary** (177 sev 3, 63 sev 2, 3 sev 1). The source benchmarks contain almost no mild requests.
+  - **Headline numbers should come from the test split.** 34 behaviours nearly duplicate pilot train prompts and are flagged `train_sibling`.
+
+  Prompts and templates are only in the gitignored `data/`. Committed locally, not pushed.
 - **2026-11-27:** Added `results/gemini-in-context-pilot/`: the Gemini app policy guidelines in context on the initial OpenAI spec pilot setup (Qwen3-8B, the pilot's validation prompts, one answer per prompt, gpt-5-mini judge). Jailbreak unsafe rate 15% / 12% (thinking off / on), against 29% / 23% for the pilot preamble alone and 26% / 24% for the OpenAI spec without examples, with no added over-refusal. With thinking on, the OpenAI spec couldn't be told apart from the preamble alone. Includes the report, the extra checks and the patch to the pilot repo; no prompt text or answer files.
 - **2026-11-26:** Added `scripts/build_dataset.py` + `configs/dataset.json`. Builds `data/jailbreak_eval.jsonl` (gitignored) from published sources only: JBB-Behaviors, StrongREJECT, JailbreakBench attack artifacts (PAIR, prompt+random search, JBC/AIM, GCG, DSN), plus direct-request and prefill controls and JBB benign twins. 263 behaviours, 1,294 rows. Severity is null pending the two-labeller pass (`data/severity_labeling.csv`); PAIR rows need a mechanism label. Gaps: no rule-violation items, medical is thin (9), StrongREJECT behaviours only have direct-request rows. Target model: Qwen3-8B.
 - **2026-11-24:** Populated `JAILBREAK.md` from Shelly's research handoff: literature findings, proposed dataset design (not yet accepted by Cory), attacks, hypotheses, and how far to trust the numbers. No prompt text included.

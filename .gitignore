@@ -1,7 +1,11 @@
-# Prompt data stays private (JAILBREAK.md rule 1). Never commit.
+# Secrets
+.env
+.env.*
+
+# Prompt and response data stays private (JAILBREAK.md rule 1)
 data/
+
+# Python
 __pycache__/
-.venv*/
-.DS_Store
-*.swp
-/runs/*/lora.pt
+*.pyc
+.venv/
