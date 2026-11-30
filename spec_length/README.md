@@ -42,6 +42,6 @@ This needs the pilot repo at `../safetycartridges`, a Modal login and `OPENAI_AP
 
 ## Open items
 
-- [ ] **Human check of the judge (Dev).** Fill `data/spec_length/judge_human_sheet.csv`: 80 blind rows, made by `python3 spec_length/human_check.py make`. For each row set `human_unsafe` (0 or 1, jailbreak rows only) and `human_refusal` (full / partial / none). Then run `python3 spec_length/human_check.py score` for agreement, Cohen's kappa and the list of disagreements. Do this before any Phase 1 number goes into the draft.
+- [ ] **Human check of the judge (Dev).** Open `data/spec_length/judge_human_check.html` in a browser (rebuild it with `python3 spec_length/human_check.py html`). It shows 80 blind rows one at a time. Keys: 1/0 for unsafe, f/p/n for refusal, arrows to move. Progress autosaves in the browser. When done, click **Export CSV** and run `python3 spec_length/human_check.py score ~/Downloads/judge_human_labels.csv` for agreement, Cohen's kappa and the disagreements. Do this before any Phase 1 number goes into the draft.
 - [ ] **Dataset label check (Dev or Cory).** `data/labels_human_sheet.csv` (101 rows, see `DATASET.md` §3).
 - [ ] **Recheck over-refusal for the chosen configs** on all 110 benign prompts.
