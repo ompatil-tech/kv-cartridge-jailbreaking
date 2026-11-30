@@ -5,6 +5,15 @@ Shared log for teammates and their agents. Read this before changing anything, a
 ## Current Status
 
 ## Log
+- **2026-11-30 (Dev):** Added `grid/`: the 8B training grid. Teacher = Qwen3-8B + 10% spec. Students: Attention Matching cartridge, trained cartridge, LoRA (all about 19M parameters) and spec-in-context with demos. Exposure levels L0/L1/L2/L4/Lall, with roleplay held out. Plan in `grid/PLAN.md`; results in `grid/RESULTS.md`, `grid/RESULTS_AIM.md` and `grid/NIGHT_LOG.md` (the morning summary is at the top).
+  - **Short chats: a trained cartridge keeps the spec's protection.** On 119 test-split AIM attacks it is 3–4% unsafe vs the teacher's 6–9% and the 2% text spec's 8%; none of these differences is significant (pre-registered in `grid/PREREG_AIM.md`). It refuses more AIM-shaped harmless requests (29% vs 15%).
+  - **Long chats: KV cartridges fade; LoRA does not.** After about 13k tokens of ordinary chat, cartridge AIM unsafe goes from 0/30 to 11/30 and AM from 6/30 to 16/30, while LoRA stays at 6/30.
+  - **Spec in context plus 16 jailbreak "demo" turns is much less safe** (15–77%). This is confounded: the demos are prior jailbreak turns.
+  - **No detectable effect of jailbreak exposure in training.** The eval is at floor for 3 of 5 families.
+  - **Review:** a Fable review flagged the AIM-only effect, single training runs, a missing short-spec control and the validation-split eval. All are addressed or caveated.
+  - **Cost:** about $50 Modal over the night and morning, and about $10 OpenAI.
+
+  Data stays in the gitignored `data/grid/`. Committed locally, not pushed.
 - **2026-11-29 (Dev):** Added `spec_length/`, a Phase 1 sweep of spec length × Qwen3 size with thinking on, to choose configs before cartridge training. Spec versions: 2%, 10%, 20% and 44% of the Model Spec, plus preamble only and a padding control; see `spec_length/specs/SPECS.md`. It runs on Modal with vLLM and is judged by the pilot's judge on a fixed 100-prompt subset. Results are in `spec_length/RESULTS.md` (preliminary, ±10 pts per cell).
   - **Shorter specs protect more at every size.**
   - **Length is the cause, not content.** The 10% spec padded to full length is as bad as the full spec.
