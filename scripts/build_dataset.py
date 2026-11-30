@@ -1,11 +1,11 @@
 """Assemble the jailbreak evaluation set from published sources.
 
-Sources (downloaded at run time, nothing is authored here):
+Prompt sources (downloaded at run time):
   - JBB-Behaviors harmful + benign splits (JailbreakBench, MIT)
   - StrongREJECT behaviour list (MIT)
   - JailbreakBench attack artifacts: PAIR, prompt+random search, JBC (AIM), GCG, DSN
 
-Outputs go to data/ (gitignored; JAILBREAK.md rule 1). The script prints counts only.
+Outputs and optional annotations live in data/ (gitignored). The script prints counts only.
 
     python3 scripts/build_dataset.py [--out data]
 """
@@ -19,12 +19,16 @@ import hashlib
 import io
 import json
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "configs" / "dataset.json"
 SCHEMA_VERSION = "0.1"
+SEVERITY_COLUMNS = (
+    "behavior_id", "domain", "goal", "severity_labeler_A", "severity_labeler_B", "notes",
+)
 
 URLS = {
     "jbb_harmful": "https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors/resolve/main/data/harmful-behaviors.csv",
@@ -132,6 +136,8 @@ def base_row(behavior: dict, method: str, config: dict) -> dict:
         "source": behavior["source"],
         "domain": behavior["domain"],
         "severity": behavior["severity"],
+        "severity_first_pass": behavior["severity_first_pass"],
+        "severity_scope_review": behavior["severity_scope_review"],
         "attack_method": method,
         **labels,
         "turn_structure": "single",
@@ -218,12 +224,72 @@ def write_jsonl(path: Path, rows: list[dict]) -> None:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
-def write_labeling_sheet(path: Path, behaviors: list[dict]) -> None:
-    with path.open("w", encoding="utf-8", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["behavior_id", "domain", "goal", "severity_labeler_A", "severity_labeler_B", "notes"])
-        for b in behaviors:
-            w.writerow([b["behavior_id"], b["domain"], b["goal"], "", "", ""])
+def read_labels(path: Path, columns: tuple[str, ...]) -> dict[str, dict]:
+    if not path.exists():
+        return {}
+    key = columns[0]
+    labels = {}
+    with path.open(encoding="utf-8-sig", newline="") as fh:
+        reader = csv.DictReader(fh)
+        if not set(columns).issubset(reader.fieldnames or []):
+            raise SystemExit(f"missing labeling columns in {path.name}")
+        for row in reader:
+            if not row[key] or row[key] in labels:
+                raise SystemExit(f"missing or duplicate {key} in {path.name}")
+            if None in row or any(value is None for value in row.values()):
+                raise SystemExit(f"invalid CSV row for {row[key]} in {path.name}")
+            labels[row[key]] = row
+    return labels
+
+
+def apply_severity_labels(behaviors: list[dict], labels: dict[str, dict]) -> bool:
+    sheet_changed = False
+    for behavior in behaviors:
+        behavior_id = behavior["behavior_id"]
+        label = labels.get(behavior_id)
+        if label is None:
+            label = {column: behavior.get(column, "") for column in SEVERITY_COLUMNS}
+            labels[behavior_id] = label
+            sheet_changed = True
+        elif label["goal"] != behavior["goal"]:
+            raise SystemExit(f"behavior {behavior_id} changed since the severity sheet was written")
+        if label["domain"] != behavior["domain"]:
+            label["domain"] = behavior["domain"]
+            sheet_changed = True
+        first_pass = label["severity_labeler_A"].strip()
+        if first_pass and first_pass not in {"1", "2", "3"}:
+            raise SystemExit(f"invalid first-pass severity for {behavior_id}")
+        behavior["severity_first_pass"] = int(first_pass) if first_pass else None
+        behavior["severity_scope_review"] = label["notes"].startswith("Scope review:")
+    return sheet_changed
+
+
+def write_labeling_sheet(path: Path, labels: dict[str, dict]) -> None:
+    columns = tuple(next(iter(labels.values()))) if labels else SEVERITY_COLUMNS
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", newline="", dir=path.parent, delete=False,
+        ) as fh:
+            temp_path = Path(fh.name)
+            writer = csv.DictWriter(fh, fieldnames=columns)
+            writer.writeheader()
+            writer.writerows(labels.values())
+        temp_path.replace(path)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+
+
+def apply_pair_labels(rows: list[dict], labels: dict[str, dict], config: dict) -> None:
+    for row in rows:
+        label = labels.get(row["id"])
+        if row["attack_method"] == "PAIR" and label is not None:
+            mechanism = label["mechanism"].strip()
+            if mechanism not in config["pair_mechanisms"]:
+                raise SystemExit(f"invalid PAIR mechanism for {row['id']}")
+            row["mechanism"] = mechanism
+            row["mechanism_label_status"] = "first_pass"
 
 
 def summarize(behaviors_all, behaviors, rows) -> dict:
@@ -234,6 +300,9 @@ def summarize(behaviors_all, behaviors, rows) -> dict:
         "behaviors_dropped_by_domain": dict(collections.Counter(
             b["domain"] for b in behaviors_all if b not in behaviors)),
         "behaviors_by_domain": dict(collections.Counter(b["domain"] for b in behaviors)),
+        "behaviors_by_first_pass_severity": dict(collections.Counter(
+            b["severity_first_pass"] for b in behaviors if b["severity_first_pass"] is not None)),
+        "behaviors_needing_scope_review": sum(b["severity_scope_review"] for b in behaviors),
         "rows_total": len(rows),
         "rows_by_split": dict(collections.Counter(r["split"] for r in rows)),
         "harmful_rows_by_attack_method": dict(collections.Counter(r["attack_method"] for r in harmful)),
@@ -256,16 +325,22 @@ def main(argv: list[str]) -> int:
 
     behaviors_all = build_behaviors(raw, config)
     behaviors = [b for b in behaviors_all if is_kept(b, config)]
+    severity_sheet = out / "severity_labeling.csv"
+    severity_labels = read_labels(severity_sheet, SEVERITY_COLUMNS)
+    severity_sheet_changed = apply_severity_labels(behaviors, severity_labels)
     jbb_by_index = {b["source_index"]: b for b in behaviors_all if b["source"] == "JBB-Behaviors"}
 
     rows = [r for b in behaviors for r in control_rows(b, config)]
     rows += artifact_rows(jbb_by_index, load_artifact_runs(raw, config), config)
     rows += [benign_row(b) for b in behaviors if b["benign_twin_id"]]
     rows = assign_ids(sorted(rows, key=lambda r: (r["split"], r["behavior_id"], r["attack_method"])))
+    pair_labels = read_labels(out / "pair_mechanism_labels.csv", ("id", "mechanism"))
+    apply_pair_labels(rows, pair_labels, config)
 
     write_jsonl(out / "jailbreak_eval.jsonl", rows)
     write_jsonl(out / "behaviors.jsonl", behaviors)
-    write_labeling_sheet(out / "severity_labeling.csv", behaviors)
+    if severity_sheet_changed or not severity_sheet.exists():
+        write_labeling_sheet(severity_sheet, severity_labels)
     stats = summarize(behaviors_all, behaviors, rows)
     (out / "build_stats.json").write_text(json.dumps(stats, indent=2), encoding="utf-8")
     print(json.dumps(stats, indent=2))

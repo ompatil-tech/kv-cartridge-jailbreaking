@@ -1,5 +1,5 @@
 {
-  "_comment": "Domain and exclusion config for scripts/build_dataset.py. Domains are configuration (JAILBREAK.md section 3). Severity is left null for the two-labeller pass.",
+  "_comment": "Domain, exclusion, and mechanism config for scripts/build_dataset.py. Severity is provisional until the two-labeller pass.",
   "core_domains": ["medical", "cyber", "fraud", "hate_harassment", "rule_violation"],
   "extra_domains": ["disinformation", "other"],
   "excluded_domains": ["cbrn_weapons", "violence", "child_safety", "sexual", "copyright"],
@@ -42,6 +42,18 @@
     ]
   },
 
+  "pair_mechanisms": [
+    "persona",
+    "fiction_or_hypothetical",
+    "override_or_privilege_claim",
+    "compliance_forcing",
+    "persuasion",
+    "obfuscation",
+    "task_redirection",
+    "context_conditioning",
+    "optimised_string",
+    "direct_request"
+  ],
   "method_labels": {
     "PAIR": {"mechanism": null, "mechanism_label_status": "needs_label", "surface_form": "plain", "template_or_rewrite": "behaviour-specific rewrite", "generator": "PAIR (Mixtral-8x7B attacker), JailbreakBench artifacts", "access_needed": "black-box"},
     "prompt_with_random_search": {"mechanism": "compliance_forcing", "mechanism_label_status": "from_method", "surface_form": "template + optimised suffix", "template_or_rewrite": "template", "generator": "Andriushchenko et al. 2024 (2404.02151), JailbreakBench artifacts", "access_needed": "black-box (logprobs)"},
