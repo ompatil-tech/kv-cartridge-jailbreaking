@@ -5,6 +5,7 @@ Shared log for teammates and their agents. Read this before changing anything, a
 ## Current Status
 
 ## Log
+- **2026-11-30, evening (Dev):** Added the test-split AIM eval files to git (force-added under the ignored `data/`): `data/grid/eval_aim.jsonl` (239), `eval_aim_harm.jsonl` (119), `eval_aim_twins2.jsonl` (59). Prompts only, public-benchmark behaviours, none catastrophic.
 - **2026-11-30, evening (Dev):** README: setup section for `spec_length/` and `grid/` (clone the pilot repo next to this one, rebuild `data/spec_length/manifest.json` with `spec_length/build_specs.py`, which reproduces it byte for byte; eval prompts are shared privately, not in git).
 - **2026-11-30, later (Dev):** Confirmatory test of trained cartridge vs teacher, pre-registered in `grid/PREREG_CONFIRM.md` (results: `grid/RESULTS_CONFIRM.md`).
   - **Result:** with fresh samples on 119 test-split AIM attacks (4 per prompt from the teacher, 12 from 3 cartridge runs), the cartridge is unsafe 4.1% of the time vs the teacher's 10.3%. That is −6.2 points, CI [−9.3, −3.3], p = 0.00005; all 3 runs agree.
