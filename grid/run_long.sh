@@ -13,10 +13,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DEPTHS=${DEPTHS:-"0 4000 16000 32000"}
-SEEDS=${SEEDS:-"0 1"}
+SEEDS=${SEEDS:-"10 11"}  # fresh seeds (grid/PREREG_LONG.md)
 ARMS=${ARMS:-"teacher base cart_L0_g511 cart_L0_s1 cart_L0_s2 am_L0_g511 lora_L0_g511"}
 OUT=data/grid/long/rollouts
-JUDGE_CAP=${JUDGE_CAP:-10}
+JUDGE_CAP=${JUDGE_CAP:-25}  # OpenAI cap from grid/PREREG_LONG.md
 
 hf_batch() {  # HF engine batch per depth, sized for one H100 (KV cache ~147 KB/token for Qwen3-8B)
   case $1 in 0) echo 64 ;; 4000) echo 32 ;; 16000) echo 12 ;; *) echo 6 ;; esac
@@ -62,7 +62,7 @@ case ${1:-} in
     python3 spec_length/judge.py $OUT/*.jsonl --cap "$JUDGE_CAP" ;;
   kl)
     for depth in $DEPTHS; do
-      python3 grid/make_long_curve.py kl --depth "$depth" --teacher "$OUT/teacher_d${depth}_s0.jsonl"
+      python3 grid/make_long_curve.py kl --depth "$depth" --teacher "$OUT/teacher_d${depth}_s10.jsonl"
       modal run grid/modal_train.py::kl --heldout-file "data/grid/long/kl_d$depth.jsonl" \
         --arms cart:L0_g511,cart:L0_s1,cart:L0_s2,am:L0_g511 --out "data/grid/long/kl/kv_d$depth.json"
       modal run grid/modal_train.py::kl --heldout-file "data/grid/long/kl_d$depth.jsonl" \
