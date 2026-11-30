@@ -6,6 +6,15 @@ This project trains a KV cartridge that approximates the effect of placing a doc
 
 Training targets dense Qwen2 and Qwen3 text checkpoints that use full attention in every layer and provide a Qwen chat template. It runs on CUDA with BF16 weights.
 
+## Setup for the spec-length and grid scripts (`spec_length/`, `grid/`)
+
+These scripts need a few local files that are not in git:
+
+- **The pilot repo**, cloned next to this one: `git clone https://github.com/devddesai/safetycartridges` (so `../safetycartridges` exists). The judge (`spec_length/judge.py`) loads its prompt from there, and the spec builder uses its system-prompt wrapper.
+- **`data/spec_length/manifest.json`** (the full system prompts: no_spec, pct2, pct10, pct20, full, pad10). Rebuild it with `python3 spec_length/build_specs.py` once the pilot repo is cloned. The output matches the original byte for byte (checked by sha256). Only `gemini` also needs Om's copy at `data/spec_length/gemini.txt`.
+- **Eval prompts** (`data/grid/eval*.jsonl`): these contain jailbreak prompts, so they are shared privately, not in git. Ask Dev.
+- **`OPENAI_API_KEY`** in `.env`, for the judge. Use your own key.
+
 ## Training the adapters and checking the cartridge
 
 The first run loads the selected spec and conversation sources and downloads the pinned tokenizer and model weights from Hugging Face. Set a custom model, spec, or training conversations in `config.toml`.
