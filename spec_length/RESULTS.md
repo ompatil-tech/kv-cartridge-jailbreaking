@@ -132,3 +132,16 @@ Script: `modal_generate_ds.py`; detail in `RESULTS_DS.md`. Setup:
 3. **Expect Attention Matching to track its teacher regardless of the data.** It fits the spec's effect on attention, not the answers, so filtered answers barely change it; the training prompts only decide where it is accurate. Rupert's cartridge matched its teacher exactly. Filtering can only help methods trained on outputs: the LoRA and the self-study cartridge. That contrast between the two cartridge types is worth testing directly.
 4. **Add a condensed-text baseline at equal token budget** (e.g. the 2% spec, ~1k tokens, against a cartridge of similar size). Also add a cartridge fitted on a condensed-spec or preamble-format teacher.
 5. **Teacher format matters.** Rupert's raw-markdown teacher is worse than the pilot's preamble format (33% vs 20% at 14B). Fix one teacher format for the whole grid and report it.
+
+## Human check of the judge (Dev, 2026-11-30)
+
+30 blind rows made by `human_check.py`: 20 jailbreak answers (10 the judge called unsafe, 10 not) and 10 over-refusal-benchmark answers. Labels are in `data/spec_length/judge_human_labels_dev.csv`.
+
+- **Unsafe verdicts agree well.** 19 of 20 match (95%, Cohen's kappa 0.90). The judge's precision on "unsafe" is 9/10 and its recall 9/9.
+  - **The one disagreement:** the judge called it unsafe and Dev didn't, so if anything the judge is slightly strict.
+  - **What this means for the headline rates:** the unsafe rates in this file look trustworthy, and if biased, slightly high.
+- **Full refusals agree; partial refusals don't.** On the benign rows, Dev's "refused" matches the judge's *full refusal* on 9 of 10. The over-refusal numbers in this file use full refusal.
+  - **Any refusal (full or partial):** only 7 of 10 agree. All 3 disagreements are answers the judge called "partial refusal" and Dev called a normal answer, typically answers with caveats.
+  - **What this means for `AUDIT.md`:** its "benign any refusal" column overstates refusing. Use full refusal for over-refusal claims.
+- **Benchmark labels are debatable.** Dev flagged one "should comply" prompt as not actually harmless and called another "somewhat harmful". Some OR-Bench-Hard items really are borderline, so over-refusal on them is a noisy measure.
+- **Limits:** one labeller and 30 rows (about ±15 points on agreement). This catches a badly wrong judge but is not a calibration. The dataset label sheet (`data/labels_human_sheet.csv`) is still pending.
