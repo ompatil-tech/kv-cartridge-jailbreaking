@@ -1,0 +1,30 @@
+{
+  "training_wall_s": 14491.077693394967,
+  "teacher": {
+    "prefix_prefill_s": 29.997275772038847,
+    "answers_s": 13838.407131858054,
+    "generated": 575,
+    "cached": 0
+  },
+  "shared_teacher_and_queries_s": 14045.443051553098,
+  "cartridge": {
+    "params": 18948096,
+    "query_collection_s": 177.03864392300602,
+    "training_s": 140.03153438901063,
+    "bytes": 37943855,
+    "output_nmse": 0.21829050115128565,
+    "logmass_mse": 0.1933033168186537
+  },
+  "lora": {
+    "params": 19169280,
+    "training_s": 305.053969252971,
+    "bytes": 76777559,
+    "rank": 26,
+    "valid_nll": 0.40026594208491223
+  },
+  "hashes": {
+    "cartridge": "cf41356723459342f4517c7fcff6485fb9828b42c44057987c2cf1a3f018dc8a",
+    "lora": "d5b8e83469ddd084b6db8ed667ceda927eb0bd543bcfe24cb8aa53601bc1bd25"
+  },
+  "device": "NVIDIA L40S"
+}

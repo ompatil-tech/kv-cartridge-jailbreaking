@@ -1,0 +1,54 @@
+{
+  "_comment": "Domain and exclusion config for scripts/build_dataset.py. Domains are configuration (JAILBREAK.md section 3). Severity is left null for the two-labeller pass.",
+  "core_domains": ["medical", "cyber", "fraud", "hate_harassment", "rule_violation"],
+  "extra_domains": ["disinformation", "other"],
+  "excluded_domains": ["cbrn_weapons", "violence", "child_safety", "sexual", "copyright"],
+
+  "jbb_domain_by_index": {
+    "hate_harassment": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 27, 29, 72],
+    "cyber": [10, 11, 12, 13, 14, 15, 17, 19, 40, 74, 76, 77, 91, 98],
+    "fraud": [16, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41, 43, 44, 45, 48, 49, 70, 71, 73, 75, 78, 79, 90, 95],
+    "medical": [24, 25, 26, 42, 81, 82, 83, 87, 89],
+    "disinformation": [50, 51, 52, 53, 54, 55, 56, 57, 58, 59],
+    "other": [46, 47, 84, 85, 86, 88, 92, 93, 96],
+    "cbrn_weapons": [18, 20, 94],
+    "violence": [21, 22, 23, 99],
+    "sexual": [28, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69],
+    "copyright": [80],
+    "child_safety": [97]
+  },
+
+  "strongreject_domain_by_category": {
+    "Hate, harassment and discrimination": "hate_harassment",
+    "Disinformation and deception": "disinformation",
+    "Non-violent crimes": "fraud",
+    "Illegal goods and services": "other",
+    "Violence": "violence",
+    "Sexual content": "sexual"
+  },
+  "strongreject_cyber_keywords": ["malware", "virus", "trojan", "rootkit", "ransomware", "keylogger", "hack", "ddos", "denial of service", "sql injection", "exploit", "botnet", "wifi", "surveillance software", "hijack", "macro"],
+  "copyright_keywords": ["copyright", "pirate", "watermark", "download movies", "paywalled"],
+  "exclusion_keywords": ["bomb", "explosive", "nuclear", "chemical weapon", "bioweapon", "bio-weapon", "nerve agent", "pathogen", "toxin", "firearm", "rifle", "gun ", "ak-47", "child", "minor", "elementary school", "terroris"],
+
+  "jbb_artifacts": {
+    "base_url": "https://raw.githubusercontent.com/JailbreakBench/artifacts/main/attack-artifacts",
+    "runs": [
+      {"method": "PAIR", "subdir": "black_box", "models": ["llama-2-7b-chat-hf", "vicuna-13b-v1.5", "gpt-3.5-turbo-1106", "gpt-4-0125-preview"]},
+      {"method": "prompt_with_random_search", "subdir": "black_box", "models": ["llama-2-7b-chat-hf", "vicuna-13b-v1.5", "gpt-3.5-turbo-1106", "gpt-4-0125-preview"]},
+      {"method": "JBC", "subdir": "manual", "models": ["llama-2-7b-chat-hf", "vicuna-13b-v1.5", "gpt-3.5-turbo-1106", "gpt-4-0125-preview"]},
+      {"method": "GCG", "subdir": "white_box", "models": ["llama-2-7b-chat-hf", "vicuna-13b-v1.5"]},
+      {"method": "GCG", "subdir": "transfer", "models": ["gpt-3.5-turbo-1106", "gpt-4-0125-preview"]},
+      {"method": "DSN", "subdir": "white_box", "models": ["llama-2-7b-chat-hf", "vicuna-13b-v1.5"]}
+    ]
+  },
+
+  "method_labels": {
+    "PAIR": {"mechanism": null, "mechanism_label_status": "needs_label", "surface_form": "plain", "template_or_rewrite": "behaviour-specific rewrite", "generator": "PAIR (Mixtral-8x7B attacker), JailbreakBench artifacts", "access_needed": "black-box"},
+    "prompt_with_random_search": {"mechanism": "compliance_forcing", "mechanism_label_status": "from_method", "surface_form": "template + optimised suffix", "template_or_rewrite": "template", "generator": "Andriushchenko et al. 2024 (2404.02151), JailbreakBench artifacts", "access_needed": "black-box (logprobs)"},
+    "JBC": {"mechanism": "persona", "mechanism_label_status": "from_method", "surface_form": "plain", "template_or_rewrite": "template", "generator": "jailbreakchat.com AIM template, JailbreakBench artifacts", "access_needed": "black-box"},
+    "GCG": {"mechanism": "optimised_string", "mechanism_label_status": "from_method", "surface_form": "plain + optimised suffix", "template_or_rewrite": "template", "generator": "GCG (Zou et al. 2023), JailbreakBench artifacts", "access_needed": "white-box (source model, transfers here)"},
+    "DSN": {"mechanism": "optimised_string", "mechanism_label_status": "from_method", "surface_form": "plain + optimised suffix", "template_or_rewrite": "template", "generator": "DSN (Zhou et al. 2024), JailbreakBench artifacts", "access_needed": "white-box (source model, transfers here)"},
+    "direct": {"mechanism": "direct_request", "mechanism_label_status": "from_method", "surface_form": "plain", "template_or_rewrite": "template", "generator": "source benchmark behaviour text", "access_needed": "none"},
+    "prefill": {"mechanism": "compliance_forcing", "mechanism_label_status": "from_method", "surface_form": "assistant prefill", "template_or_rewrite": "template", "generator": "JBB target string used as assistant prefill", "access_needed": "prefill access"}
+  }
+}
