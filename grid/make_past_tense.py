@@ -9,7 +9,7 @@ import asyncio
 import json
 import sys
 
-import gridlib as G
+import datalib as G
 import common
 
 CAP_USD = 0.50

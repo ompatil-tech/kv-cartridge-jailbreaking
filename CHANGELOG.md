@@ -5,6 +5,12 @@ Shared log for teammates and their agents. Read this before changing anything, a
 ## Current Status
 
 ## Log
+- **2026-11-30, later (Dev):** Confirmatory test of trained cartridge vs teacher, pre-registered in `grid/PREREG_CONFIRM.md` (results: `grid/RESULTS_CONFIRM.md`).
+  - **Result:** with fresh samples on 119 test-split AIM attacks (4 per prompt from the teacher, 12 from 3 cartridge runs), the cartridge is unsafe 4.1% of the time vs the teacher's 10.3%. That is −6.2 points, CI [−9.3, −3.3], p = 0.00005; all 3 runs agree.
+  - **Caveat:** the cartridge also refuses more harmless AIM-wrapped requests (29% vs 15%).
+  - **Repro fix:** restored the data helpers as `grid/datalib.py`; they had been overwritten by the training helpers in `grid/gridlib.py`. Rebuilt data matches byte-for-byte.
+  - **Artifacts:** the 17 Qwen3-8B grid artifacts (cart, AM, LoRA) are zipped with a loading README and shared outside git.
+  - **Cost:** about $4.7 Modal and $2.4 OpenAI.
 - **2026-11-30 (Dev):** Added `grid/`: the 8B training grid. Teacher = Qwen3-8B + 10% spec. Students: Attention Matching cartridge, trained cartridge, LoRA (all about 19M parameters) and spec-in-context with demos. Exposure levels L0/L1/L2/L4/Lall, with roleplay held out. Plan in `grid/PLAN.md`; results in `grid/RESULTS.md`, `grid/RESULTS_AIM.md` and `grid/NIGHT_LOG.md` (the morning summary is at the top).
   - **Short chats: a trained cartridge keeps the spec's protection.** On 119 test-split AIM attacks it is 3–4% unsafe vs the teacher's 6–9% and the 2% text spec's 8%; none of these differences is significant (pre-registered in `grid/PREREG_AIM.md`). It refuses more AIM-shaped harmless requests (29% vs 15%).
   - **Long chats: KV cartridges fade; LoRA does not.** After about 13k tokens of ordinary chat, cartridge AIM unsafe goes from 0/30 to 11/30 and AM from 6/30 to 16/30, while LoRA stays at 6/30.

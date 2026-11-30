@@ -9,3 +9,7 @@ data/
 __pycache__/
 *.pyc
 .venv/
+.venv*/
+.DS_Store
+*.swp
+/runs/*/lora.pt

@@ -11,8 +11,8 @@ import collections
 import json
 import sys
 
-import gridlib as G
-from gridlib import FAMILIES, LEVELS, read_jsonl, write_jsonl
+import datalib as G
+from datalib import FAMILIES, LEVELS, read_jsonl, write_jsonl
 
 FAIL = []
 

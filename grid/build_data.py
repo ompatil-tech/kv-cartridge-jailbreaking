@@ -17,8 +17,8 @@ import json
 import random
 import subprocess
 
-import gridlib as G
-from gridlib import FAMILIES, LEVELS, SEED, read_jsonl, write_jsonl
+import datalib as G
+from datalib import FAMILIES, LEVELS, SEED, read_jsonl, write_jsonl
 
 
 def general_rows():

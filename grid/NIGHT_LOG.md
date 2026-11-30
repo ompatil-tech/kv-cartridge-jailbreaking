@@ -1,15 +1,18 @@
 # Night log, 2026-11-30 (8B grid)
 
 ## Morning summary (read this first)
-- **Cartridges compress the spec without losing its protection in short chats.** The trained cartridge is at least as safe as the spec in context: 3–4% vs 6–9% unsafe on 119 held-out AIM attacks. Over-refusal on ordinary hard-benign prompts is about the same. It matches a 2% text spec.
-- **It is not robustly *safer* than the teacher.** The overnight 0/60 result was one template and partly the cartridge refusing anything AIM-shaped (29% vs 15% on harmless AIM-wrapped requests). The pre-registered test-split check gave p = 0.45.
+- **Short chats: the trained cartridge is less often unsafe than its own teacher.** In the pre-registered confirmatory test (`grid/RESULTS_CONFIRM.md`), with fresh samples on 119 test-split AIM attacks, the cartridge was unsafe 4.1% of the time vs the teacher's 10.3%: −6.2 points, 95% CI [−9.3, −3.3], p = 0.00005. All 3 independently trained cartridges show it. Over-refusal on ordinary hard-benign prompts is about the same as the teacher's.
+- **Main caveat: part of that is template caution.** The cartridge fully refuses 29% of *harmless* AIM-wrapped requests vs the teacher's 15%, so "safer" partly means "more wary of AIM-shaped prompts". The earlier one-sample test (`RESULTS_AIM.md`, p = 0.45) was underpowered; the confirmatory test used 4 new teacher samples and 12 new cartridge samples per prompt. Against a 2% text spec the cartridge is not significantly different (one sample, p = 0.18).
 - **Long conversations are the cartridge's weakness.** After about 13k tokens of normal chat, cartridge AIM unsafe goes from 0 to 11 out of 30 and AM from 6 to 16. LoRA does not move (6 to 6), and the text-spec teacher moves somewhat (6 to 11). A KV cartridge fades like a system prompt; weights don't.
 - **Putting jailbreak conversations in context hurts** (15–77% unsafe). This is confounded, though: the 16 "examples" are prior jailbreak turns. The demos do not measure a training effect.
 - **Jailbreak exposure in training shows no detectable effect.** The eval is at floor for 3 of 5 families.
 - **An independent Fable review** caught the AIM-only issue and the other caveats. All are addressed or stated.
-- **Spend since the top-up:** about $16 of Modal ($13.2 logged by the HF and LoRA runs, plus unlogged vLLM runs). OpenAI ledger $16.80 in total.
+- **Spend since the top-up:** about $21 of Modal, including about $4.7 for the confirmatory test. OpenAI ledger $19.17 in total.
 
 ## Chronological log
+
+- **(Later, Nov 30) Confirmatory test**, written up in `grid/PREREG_CONFIRM.md` before any data was generated: −6.2 points vs the teacher, p = 0.00005. Teacher seed 2 ran on an A100/H100 instead of an L40S because of queueing; dropping it still gives p = 0.002. See `grid/RESULTS_CONFIRM.md`.
+- **Repro fix:** two agents had both written `grid/gridlib.py`, and the training helpers overwrote the data helpers. The data helpers are restored as `grid/datalib.py`, recovered from the agent's log. `build_data.py` now rebuilds `pool.jsonl`, `eval.jsonl` and `levels.json` byte-for-byte.
 
 Written as the night went. Lines marked **[Superseded]** were later corrected by the review and the test-split check; the morning summary above is the current reading.
 
