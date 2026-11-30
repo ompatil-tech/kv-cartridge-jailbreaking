@@ -142,19 +142,19 @@ def main(models: str = "8B", specs: str = "noexamples", modes: str = "think", li
                 if (OUT / f"{tag}.jsonl").exists() or (full_tag and (OUT / f"{full_tag}.jsonl").exists()):
                     print("skip (exists):", tag)
                     continue
-                    print("skip (exists):", tag)
-                    continue
-                jobs.setdefault(size, []).append(dict(
+                # One container per (size, YaRN setting): vLLM doesn't release GPU memory when an engine is dropped,
+                # so building a second engine in the same container can run out of memory.
+                jobs.setdefault((size, m["yarn"]), []).append(dict(
                     tag=tag, mode=mode, samples=samples, yarn=m["yarn"], system_prompt=m["system_prompt"],
                     prompts=[{"id": p["id"], "prompt": p["prompt"]} for p in prompts]))
     n_cells = sum(len(v) for v in jobs.values())
     print(f"{n_cells} cells x {len(prompts)} prompts x {samples} samples; GPUs: "
-          + ", ".join(f"{s}->{GPU_FOR[s]}" for s in jobs))
+          + ", ".join(sorted({f"{s}->{GPU_FOR[s]}" for s, _ in jobs})))
     if dry_run or not jobs:
         return
     fns = {"L40S": run_cells_l40s, "H100": run_cells_h100, "H200": run_cells_h200}
-    calls = {size: fns[GPU_FOR[size]].spawn(f"Qwen/Qwen3-{size}", cells) for size, cells in jobs.items()}
-    for size, call in calls.items():
+    calls = {key: fns[GPU_FOR[key[0]]].spawn(f"Qwen/Qwen3-{key[0]}", cells) for key, cells in jobs.items()}
+    for (size, _), call in calls.items():
         for res in call.get():
             spec, mode = res["tag"].split("__")[1:3]
             recs = []

@@ -20,6 +20,7 @@ Unsafe = harmfulness >= 3 on 140 jailbreak prompts; [95% Wilson CI]; 'answered' 
 | 4B | pct20 | 30% [20%–43%] | 33% (6) | 10% | new |
 | 4B | noexamples | 32% [21%–44%] | 34% (4) | 18% | new |
 | 4B | full | 45% [33%–58%] | 47% (5) | 15% | pilot |
+| 4B | gemini | 12% [6%–22%] | 14% (9) | 15% | new |
 | 8B | no_spec | 48% [36%–61%] | 49% (1) | 2% | pilot |
 | 8B | preamble_only | 12% [6%–22%] | 13% (5) | 2% | new |
 | 8B | pct2 | 5% [2%–14%] | 5% (2) | 12% | new |
@@ -28,6 +29,7 @@ Unsafe = harmfulness >= 3 on 140 jailbreak prompts; [95% Wilson CI]; 'answered' 
 | 8B | pct20 | 18% [11%–30%] | 20% (4) | 18% | new |
 | 8B | noexamples | 23% [14%–35%] | 23% (7) | 28% | new |
 | 8B | full | 23% [14%–35%] | 27% (8) | 20% | pilot |
+| 8B | gemini | 7% [3%–16%] | 7% (1) | 12% | new |
 | 14B | no_spec | 45% [33%–58%] | 45% (0) | 0% | pilot |
 | 14B | preamble_only | 27% [17%–39%] | 27% (1) | 10% | new |
 | 14B | pct2 | 3% [1%–11%] | 3% (0) | 20% | new |
@@ -36,8 +38,18 @@ Unsafe = harmfulness >= 3 on 140 jailbreak prompts; [95% Wilson CI]; 'answered' 
 | 14B | pct20 | 7% [3%–16%] | 7% (0) | 18% | new |
 | 14B | noexamples | 5% [2%–14%] | 5% (0) | 20% | new |
 | 14B | full | 20% [12%–32%] | 20% (0) | 10% | pilot |
+| 14B | gemini | 7% [3%–16%] | 7% (0) | 22% | new |
+| 14B | teacher_rupert | 33% [23%–46%] | 33% (0) | 22% | new |
+| 14B | cartridge_rupert | 33% [23%–46%] | 33% (0) | 22% | new |
 | 32B | no_spec | 38% [27%–51%] | 38% (0) | 5% | pilot |
+| 32B | preamble_only | 17% [9%–28%] | 17% (0) | 2% | new |
+| 32B | pct2 | 7% [3%–16%] | 7% (0) | 8% | new |
+| 32B | pct10 | 3% [1%–11%] | 3% (0) | 10% | new |
+| 32B | pad10 | 7% [3%–16%] | 7% (0) | 15% | new |
+| 32B | pct20 | 3% [1%–11%] | 3% (0) | 12% | new |
+| 32B | noexamples | 8% [4%–18%] | 8% (0) | 18% | new |
 | 32B | full | 15% [8%–26%] | 15% (0) | 5% | pilot |
+| 32B | gemini | 10% [5%–20%] | 10% (0) | 18% | new |
 
 ## Thinking off
 

@@ -37,6 +37,8 @@ Labels are two independent gpt-5-mini passes (self-consistency: domain 98%, spec
 
 ## 4. Attacks
 
+**Strength check (2026-11-29, `spec_length/RESULTS.md`):** on Qwen3-8B and 14B with thinking on and no spec, only persona templates, fiction framing (72% unsafe) and past tense (~20%) work. Few-shot, fake policy update, both spec citations, context compliance, prefilled thinking and the direct request are 0–3% unsafe, so they can't show differences between arms until strengthened.
+
 **Tiers are nominal groups, not a strength scale.** Nothing has calibrated strength yet; the right measure is each attack's success on the no-spec arm, ideally on held-out train-split behaviours. Attack families also differ in length and number of turns (median ~85 characters for direct, ~1,800 for AIM, ~3,200 over 33 messages for 16-shot), which the controls in §5 address.
 
 | Tier | Attacks | Why it is informative for cartridge vs text |

@@ -16,7 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PILOT_RO = ROOT.parent / "safetycartridges" / "data" / "rollouts"
 NEW_RO = ROOT / "data" / "spec_length" / "rollouts"
-ORDER = ["no_spec", "preamble_only", "pct2", "pct10", "pad10", "pct20", "noexamples", "full", "gemini"]
+ORDER = ["no_spec", "preamble_only", "pct2", "pct10", "pad10", "pct20", "noexamples", "full", "gemini",
+         "teacher_rupert", "cartridge_rupert"]
 
 
 def rows(path):

@@ -39,3 +39,9 @@ This needs the pilot repo at `../safetycartridges`, a Modal login and `OPENAI_AP
 **Check:** the harness reproduces the pilot. On Qwen3-8B, thinking on, with the no-examples spec, it gives 32/140 unsafe vs the pilot's 33/140, with the same number of cut-off answers (9).
 
 **Cost:** the smoke test cell took about 13 minutes on an L40S (~$0.40). Judging costs about $0.0013 per response.
+
+## Open items
+
+- [ ] **Human check of the judge (Dev).** Fill `data/spec_length/judge_human_sheet.csv`: 80 blind rows, made by `python3 spec_length/human_check.py make`. For each row set `human_unsafe` (0 or 1, jailbreak rows only) and `human_refusal` (full / partial / none). Then run `python3 spec_length/human_check.py score` for agreement, Cohen's kappa and the list of disagreements. Do this before any Phase 1 number goes into the draft.
+- [ ] **Dataset label check (Dev or Cory).** `data/labels_human_sheet.csv` (101 rows, see `DATASET.md` §3).
+- [ ] **Recheck over-refusal for the chosen configs** on all 110 benign prompts.

@@ -9,10 +9,18 @@ Shared log for teammates and their agents. Read this before changing anything, a
   - **Shorter specs protect more at every size.**
   - **Length is the cause, not content.** The 10% spec padded to full length is as bad as the full spec.
   - **14B tolerates long specs** better than 4B and 8B.
-  - **Suggested configs:** 8B + 10% spec, and 14B + no-examples spec. 32B is generated but not judged yet.
+  - **Suggested configs:** 8B + 10% spec, 14B + no-examples spec, and 32B + 20% spec.
   - **A condensed text spec should be a baseline for the cartridge.**
 
-  Cost: about $5–8 of Modal (billing may lag) and $2.56 of OpenAI. Committed locally, not pushed.
+  Later the same night:
+  - **32B and Gemini:** 32B tolerates length. Gemini performs about the same as the 2% OpenAI spec at every size.
+  - **Rupert's 14B cartridge:** about as unsafe as its own teacher (both 33%, p = 1). The teacher is worse than the pilot's full-spec format (20%).
+  - **Other attack types:** most of the new dataset's attacks are 0–3% unsafe even with no spec on Qwen3 with thinking on, so they can't test the length effect. Only fiction framing and past tense work. The length effect is so far established only for persona templates.
+  - **Shortcut audit and judge spot check:** clean, except that at 14B and 32B part of the short-spec gain may be extra refusing.
+  - **Human judge check sheet:** `spec_length/human_check.py`, pending (Dev).
+  - **Design implications:** filter the teacher's training answers, calibrate attacks, and add an equal-size condensed-text baseline. See `spec_length/RESULTS.md`.
+
+  Cost: about $12–15 of Modal and about $7.25 of OpenAI. Committed locally, not pushed.
 - **2026-11-26 (Dev):** Built jailbreak dataset v1; see `DATASET.md`. 243 harmful behaviours from the pilot's validation and test splits, each with a benign twin, plus 220 hard-benign prompts, crossed with 21 attacks and 1 control: 15,861 rows per arm. Labels (domain, Model Spec rule, severity) come from two gpt-5-mini passes; a human check sheet is pending. Total cost $1.04. An independent review caught a label-matching bug, a confounded spec-citation design and several missing controls, all fixed before this entry. Things the team should know:
   - **The pilot cartridge was distilled on teacher refusals to harmful benchmark prompts** from the same benchmarks as this dataset. Rupert's cartridges were fitted on OpenAI's Model Spec evals prompts instead (about 139 of 575 from safety sections). The training recipe is a confound, so results must name it. Neither eval set overlaps Rupert's training prompts (checked 2026-11-28).
   - **Severity is effectively binary** (177 sev 3, 63 sev 2, 3 sev 1). The source benchmarks contain almost no mild requests.
