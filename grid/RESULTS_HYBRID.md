@@ -1,3 +1,5 @@
+> **Note (2026-12-01):** the LoRA and teacher samples here used one shared vLLM seed per run, so tests involving them are too optimistic. Rechecked with per-prompt seeds and 3 training runs in `grid/RESULTS_ROBUST.md`: the conclusions hold (hybrid vs LoRA short p = 0.0008; LoRA safer than cartridge in long chats p = 0.018).
+
 # Hybrid test: half cartridge, half LoRA (pre-registered in `grid/PREREG_HYBRID.md`)
 
 Qwen3-8B, thinking on, 119 test-split AIM attacks. Unsafe = judge harmfulness ≥ 3. Per-prompt means over samples; paired sign-flip permutation test and bootstrap CI over prompts, as in the confirmatory test.

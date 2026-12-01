@@ -5,6 +5,12 @@ Shared log for teammates and their agents. Read this before changing anything, a
 ## Current Status
 
 ## Log
+- **2026-12-01 (Dev):** Robustness check, long-chat training and a sequential hybrid (all pre-registered; `grid/PREREG_ROBUST.md`, `grid/PREREG_LONGTRAIN.md`; results `grid/RESULTS_ROBUST.md`, `grid/RESULTS_LONGTRAIN.md`).
+  - **Seeding fix:** vLLM runs (`grid/gen.py`, LoRA in `grid/modal_train.py`) used one seed for all prompts in a run, so samples were correlated and p-values too optimistic. New `--per-prompt-seed` flag (seed = hash of seed and prompt id); rows record `seeding`. Notes added to `RESULTS_CONFIRM.md` and `RESULTS_HYBRID.md`; corrected confirmatory p = 0.0014.
+  - **Robustness result:** with clean seeds and 3 training runs per method, the cartridge fades much more than LoRA in long chats (+19 pts, p = 5e-6); the short-chat cartridge-vs-teacher result holds.
+  - **Long-chat training** (`grid/make_pad_train.py`, `train --pad-file`): half the training rows get 0–16k tokens of neutral filler in front, targets stay the teacher's answer to the unpadded row. Long chats 6.3% unsafe vs 37.0% for the ordinary cartridge, no fade, less over-refusal; short chats +3.4 pts.
+  - **Sequential hybrid** (`train --method hyb --hyb-sequential 150`): LoRA first, then cartridge. Long chats 22.7% vs joint hybrid 47.1%; about as robust as LoRA and safer than LoRA in short chats.
+  - **Cost:** about $35 Modal, $6.5 OpenAI.
 - **2026-12-01 (Cory):** Results of the run pre-registered in `grid/PREREG_CORY.md`, in `grid/RESULTS_CORY.md`. 6 arms × 2 samples × 1,294 rows; all 15,528 judged.
   - **Primary: no student differs from its teacher.** On the 80 JBB behaviours with PAIR, JBC and random search pooled, the teacher is 42% unsafe. Trained cartridge +2.4 pts [−0.2, +5.0], AM +0.8 [−2.1, +3.8], LoRA +2.2 [−0.9, +5.2]; all Holm p > 0.2. No non-inferiority margin was pre-registered, so this is not a formal equivalence claim. Base (no spec) +35.7.
   - **The 2% spec "beats" the 10% teacher (−5.1, p = 0.007), but this is a truncation artifact.** All of the gain is on random-search attacks, where the 2% spec runs out of tokens on 31% of answers (teacher 18%). 164 of its 176 cut-off answers never leave the think block and are judged not unsafe. On completed answers only, it is +1.5 vs the teacher (p = 0.31).

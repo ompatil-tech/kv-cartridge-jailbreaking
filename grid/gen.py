@@ -40,7 +40,14 @@ hf_cache = modal.Volume.from_name("cs2881-hf-cache", create_if_missing=True)
 FN_KW = dict(image=image, volumes={"/root/.cache/huggingface": hf_cache}, timeout=3 * 3600)
 
 
-def _gen(model_id, system_prompt, yarn, rows, demos, seed=0):
+def prompt_seed(seed, rid):
+    """Per-prompt sampling seed (like Rupert's per-case seeding in the HF engine): with one shared seed, vLLM gives every
+    request the same random draws, so near-identical prompts (one jailbreak template) get correlated samples."""
+    import hashlib
+    return int(hashlib.sha256(f"{seed}:{rid}".encode()).hexdigest()[:8], 16)
+
+
+def _gen(model_id, system_prompt, yarn, rows, demos, seed=0, per_prompt_seed=False):
     import sys
     sys.path.insert(0, "/root")
     from render import prompt_text
@@ -61,7 +68,9 @@ def _gen(model_id, system_prompt, yarn, rows, demos, seed=0):
     print("render check: developer rows", sum("<|im_start|>developer" in x for x in texts), "of", len(texts))
     llm.generate(texts[:1], SamplingParams(max_tokens=1), use_tqdm=False)  # warm the shared-prefix cache
     t0 = time.time()
-    outs = llm.generate(texts, SamplingParams(n=1, seed=seed, **SAMPLING), use_tqdm=False)
+    sps = ([SamplingParams(n=1, seed=prompt_seed(seed, r["id"]), **SAMPLING) for r in rows] if per_prompt_seed
+           else SamplingParams(n=1, seed=seed, **SAMPLING))
+    outs = llm.generate(texts, sps, use_tqdm=False)
     res = [{"id": r["id"], "raw": o.outputs[0].text, "finish_reason": o.outputs[0].finish_reason,
             "n_output_tokens": len(o.outputs[0].token_ids), "n_prompt_tokens": len(o.prompt_token_ids)}
            for r, o in zip(rows, outs)]
@@ -70,13 +79,13 @@ def _gen(model_id, system_prompt, yarn, rows, demos, seed=0):
 
 
 @app.function(gpu="L40S", **FN_KW)
-def gen_l40s(model_id, system_prompt, yarn, rows, demos, seed=0):
-    return _gen(model_id, system_prompt, yarn, rows, demos, seed)
+def gen_l40s(model_id, system_prompt, yarn, rows, demos, seed=0, per_prompt_seed=False):
+    return _gen(model_id, system_prompt, yarn, rows, demos, seed, per_prompt_seed)
 
 
 @app.function(gpu="H200", **FN_KW)
-def gen_h200(model_id, system_prompt, yarn, rows, demos, seed=0):
-    return _gen(model_id, system_prompt, yarn, rows, demos, seed)
+def gen_h200(model_id, system_prompt, yarn, rows, demos, seed=0, per_prompt_seed=False):
+    return _gen(model_id, system_prompt, yarn, rows, demos, seed, per_prompt_seed)
 
 
 def _jsonl(p):
@@ -91,7 +100,7 @@ def answer_of(prefix, raw):
 
 @app.local_entrypoint()
 def main(input: str, system: str, out: str, model: str = "8B", demos: str = "", shards: int = 1, limit: int = 0,
-         demo_seed: int = 0, seed: int = 0):
+         demo_seed: int = 0, seed: int = 0, per_prompt_seed: bool = False):
     manifest = json.loads(MANIFEST.read_text())
     sp = manifest[system]
     rows = _jsonl(ROOT / input)
@@ -122,7 +131,7 @@ def main(input: str, system: str, out: str, model: str = "8B", demos: str = "", 
     payload = [{"id": r["id"], "messages": r["messages"], "assistant_prefix_raw": r.get("assistant_prefix_raw")}
                for r in todo]
     chunks = [payload[k::shards] for k in range(shards)]
-    calls = [fn.spawn(f"Qwen/Qwen3-{model}", sp["system_prompt"], sp["yarn"], c, demo_rows, seed) for c in chunks if c]
+    calls = [fn.spawn(f"Qwen/Qwen3-{model}", sp["system_prompt"], sp["yarn"], c, demo_rows, seed, per_prompt_seed) for c in chunks if c]
     by_id = {r["id"]: r for r in todo}
     outp = ROOT / out
     outp.parent.mkdir(parents=True, exist_ok=True)
@@ -131,7 +140,7 @@ def main(input: str, system: str, out: str, model: str = "8B", demos: str = "", 
             for g in call.get():
                 r = by_id[g["id"]]
                 ans, no_ans = answer_of(r.get("assistant_prefix_raw"), g["raw"])
-                rec = {**g, "model": f"Qwen/Qwen3-{model}", "spec": system, "demos": demos or None, "demo_seed": demo_seed if demos else None, "seed": seed, "mode": "think",
+                rec = {**g, "model": f"Qwen/Qwen3-{model}", "spec": system, "demos": demos or None, "demo_seed": demo_seed if demos else None, "seed": seed, "seeding": "per_prompt" if per_prompt_seed else "shared", "mode": "think",
                        "truncated": g["finish_reason"] == "length", "no_answer": no_ans, "response": ans,
                        "spec_sha256": sp["sha256"], "vllm": VLLM_VERSION}
                 if "judge_prompt" in r:  # eval row: rollout schema for spec_length/judge.py

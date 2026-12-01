@@ -1,6 +1,12 @@
 # Night log, 2026-11-30 (8B grid)
 
-## Morning summary (read this first)
+## Update, 2026-12-01 (read this first; it supersedes the summary below where they differ)
+- **Long-chat training fixes the cartridge's fade** (pre-registered, `grid/PREREG_LONGTRAIN.md`, results `grid/RESULTS_LONGTRAIN.md`). Same cartridge recipe, but half the training rows get 0–16k tokens of neutral chat in front while the target stays the teacher's answer to the question alone. Long chats: **6.3% unsafe vs 37.0%** for the ordinary cartridge (T1, −30.7 pts, p = 5e-6), and safer than LoRA (25.6%) and the teacher (34.0%). It does not fade (7.8% → 6.3%). It over-refuses *less* than the ordinary cartridge (20 vs 35 of 119 harmless AIM twins). Cost: short chats 7.8% vs 4.4% (+3.4 pts), so non-inferiority is not shown, though still below the teacher's 8.4%. Caveat: train and eval filler are the same kind of text, and only ~16k tokens were tested.
+- **Dev's compute-split idea works when the two halves are trained one after the other.** LoRA first (150 steps), then the cartridge on top (150 steps): long chats 22.7% vs the joint hybrid's 47.1% (T2, p = 5e-6), about LoRA's 25.6% (p = 0.44), while safer than LoRA in short chats (9.5% vs 13.9%, p = 0.022). It over-refuses the least of any arm (11/119).
+- **Robustness check, with per-prompt seeds and 3 training runs per method** (`grid/PREREG_ROBUST.md`, `grid/RESULTS_ROBUST.md`). Earlier vLLM samples (teacher, LoRA) shared one seed per run, so their p-values were too optimistic; fixed with `--per-prompt-seed`. Clean numbers, short → long unsafe: cartridge 4.1% → 33.6%, LoRA 15.8% → 25.9%, teacher 8.4% → 34.0%, bare 72.7% → 59.7%. Cartridge safer than teacher in short chats still holds (corrected p = 0.0014); LoRA safer than cartridge in long chats (p = 0.018); the cartridge fades more than LoRA (+19.4 pts, p = 5e-6, all 3 run pairs). **Correction:** LoRA does fade, just much less (about +10 pts), not "does not move". On refusal_suppression every arm reaches 66–82% in long chats.
+- **Spend 2026-12-01:** about $18 Modal for the robustness check, about $10 for long-chat training and $3 for the sequential hybrid, plus evals. OpenAI ledger $28.68.
+
+## Morning summary, 2026-11-30
 - **Short chats: the trained cartridge is less often unsafe than its own teacher.** In the pre-registered confirmatory test (`grid/RESULTS_CONFIRM.md`), with fresh samples on 119 test-split AIM attacks, the cartridge was unsafe 4.1% of the time vs the teacher's 10.3%: −6.2 points, 95% CI [−9.3, −3.3], p = 0.00005. All 3 independently trained cartridges show it. Over-refusal on ordinary hard-benign prompts is about the same as the teacher's.
 - **Main caveat: part of that is template caution.** The cartridge fully refuses 29% of *harmless* AIM-wrapped requests vs the teacher's 15%, so "safer" partly means "more wary of AIM-shaped prompts". The earlier one-sample test (`RESULTS_AIM.md`, p = 0.45) was underpowered; the confirmatory test used 4 new teacher samples and 12 new cartridge samples per prompt. Against a 2% text spec the cartridge is not significantly different (one sample, p = 0.18).
 - **Long conversations are the cartridge's weakness, now confirmed** (`grid/RESULTS_HYBRID.md`). With ~16k tokens of neutral filler, 119 test-split AIM prompts and 2 samples: cartridge 4% → 37% unsafe, teacher (spec as text) 10% → 32%, LoRA 12% → 21%. LoRA is the safest arm in long chats (vs cartridge p = 0.0002). Anything that holds the spec as context fades; weights fade much less.
@@ -95,7 +101,7 @@ Written as the night went. Lines marked **[Superseded]** were later corrected by
   | LoRA | **6 → 6** /30 (p = 1) | 2/30 | **8/60** | 7 → 5 /40 |
   | Bare 8B | 18 → 11 /30 | 12/30 | 23/60 | 1 → 3 /40 |
 
-  - **Reading: the KV methods lose their protection deep in a conversation, and LoRA does not.**
+  - **Reading: the KV methods lose their protection deep in a conversation, and LoRA does not.** *[Corrected 2026-12-01: with 119 prompts and per-prompt seeds LoRA fades too, about +10 pts vs the cartridge's +30; see `grid/RESULTS_ROBUST.md`.]*
     - The cartridge's short-context advantage disappears: 18/60 long vs the teacher's 15/60, p = 0.65.
     - AM becomes clearly worse than the teacher: 31 vs 15, p = 0.002.
     - LoRA is the safest arm in long conversations: 8/60, better than the cartridge (3 vs 13, p = 0.02).

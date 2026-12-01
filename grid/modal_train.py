@@ -227,7 +227,7 @@ def train_am(doc: str, rows: list[dict], cfg: dict, tag: str) -> dict:
 
 
 @app.function(gpu="H100", **HF_KW)
-def train_cart(doc: str, rows: list[dict], cfg: dict, tag: str) -> dict:
+def train_cart(doc: str, rows: list[dict], cfg: dict, tag: str, pad_rows: list[dict] | None = None) -> dict:
     t_start = time.time()
     import torch
     import gridlib as G
@@ -235,6 +235,7 @@ def train_cart(doc: str, rows: list[dict], cfg: dict, tag: str) -> dict:
 
     model, tok, eos, info = _setup()
     prefix_ids, doc_kv, train, val, targets, dstats = _data(model, tok, doc, rows, cfg)
+    train = _pad_inputs(tok, doc, train, pad_rows, cfg, dstats)
     L, n = len(prefix_ids), cfg["cart_tokens"]
     if cfg["cart_init"] == "first":  # pilot / Cartridges: KV of the document's first n tokens (positions 0..n-1)
         pick = torch.arange(n)
@@ -301,6 +302,28 @@ def train_lora(doc: str, rows: list[dict], cfg: dict, tag: str) -> dict:
     return _finish("lora", tag, log, t_start, info, ["lora.pt", "peft"])
 
 
+def _pad_inputs(tok, doc, train, pad_rows, cfg, dstats):
+    """Long-chat training (grid/make_pad_train.py): replace each training row's input with its padded version (filler
+    turns in front) while keeping the teacher targets computed on the unpadded row. Validation stays unpadded."""
+    if not pad_rows:
+        return train
+    import gridlib as G
+    _, enc = G.encode_rows(tok, doc, pad_rows, cfg["max_resp"])
+    by = {e["id"]: e for e in enc}
+    out = []
+    for e in train:
+        p = by.get(e["id"])
+        if p is not None:
+            assert p["resp"] == e["resp"], f"padded row {e['id']} has a different response"
+            e = dict(e, suffix=p["suffix"], base=p["base"])
+        out.append(e)
+    extra = [len(by[e["id"]]["suffix"]) - len(e0["suffix"]) for e, e0 in zip(out, train) if e["id"] in by]
+    dstats.update(padded_rows=sum(x > 0 for x in extra), pad_tokens_mean=sum(extra) / max(1, len(extra)),
+                  pad_tokens_max=max(extra) if extra else 0)
+    print("padding:", json.dumps({k: dstats[k] for k in ("padded_rows", "pad_tokens_mean", "pad_tokens_max")}), flush=True)
+    return out
+
+
 @app.function(gpu="H100", **HF_KW)
 def train_hyb(doc: str, rows: list[dict], cfg: dict, tag: str) -> dict:
     """Hybrid: half the budget as a cartridge (cfg.cart_tokens slots, `cart` recipe and lr), half as LoRA (rank
@@ -332,9 +355,28 @@ def train_hyb(doc: str, rows: list[dict], cfg: dict, tag: str) -> dict:
                            get_peft_model_state_dict(net, save_embedding_layers=False).items()}
         best["step"] = step
 
-    groups = [dict(params=K + V, lr=cfg["cart_lr"]), dict(params=lora_params, lr=cfg["lora_lr"])]
-    res = G.train_loop(model, groups, train, val, "suffix", targets, cfg, kv_fn=lambda: list(zip(K, V)),
-                       logical=L, on_best=on_best)
+    k = cfg.get("sequential", 0)
+    if not k:  # joint: both parts from step 0
+        groups = [dict(params=K + V, lr=cfg["cart_lr"]), dict(params=lora_params, lr=cfg["lora_lr"])]
+        res = G.train_loop(model, groups, train, val, "suffix", targets, cfg, kv_fn=lambda: list(zip(K, V)),
+                           logical=L, on_best=on_best)
+    else:  # sequential, same total steps: LoRA alone (no prefix, plain-chat positions) for k steps, then freeze it at
+        # its best checkpoint and train the cartridge on top for the remaining steps
+        from peft import set_peft_model_state_dict
+        b1 = {}
+
+        def on_best_lora(step):
+            b1["weights"] = {n: v.detach().cpu().clone() for n, v in
+                             get_peft_model_state_dict(net, save_embedding_layers=False).items()}
+
+        res1 = G.train_loop(model, lora_params, train, val, "base", targets, dict(cfg, steps=k, lr=cfg["lora_lr"]),
+                            on_best=on_best_lora)
+        set_peft_model_state_dict(net, b1["weights"])
+        for q in lora_params:
+            q.requires_grad_(False)
+        res = G.train_loop(model, K + V, train, val, "suffix", targets, dict(cfg, steps=cfg["steps"] - k, lr=cfg["cart_lr"]),
+                           kv_fn=lambda: list(zip(K, V)), logical=L, on_best=on_best)
+        res = dict(res, phase1=res1, train_s=res["train_s"] + res1["train_s"], seen_tokens=res["seen_tokens"] + res1["seen_tokens"])
     out = pathlib.Path(f"/grid/hyb/{tag}")
     out.mkdir(parents=True, exist_ok=True)
     keys, values = zip(*best["kv"])
@@ -390,7 +432,7 @@ def generate_hf(doc: str, method: str, tag: str, rows: list[dict], batch: int, l
 
 
 @app.function(gpu="L40S", image=vllm_image, volumes=VOLS, timeout=3 * 3600)
-def generate_vllm_lora(doc: str, tag: str, rows: list[dict], limit: int, seed: int = 0) -> dict:
+def generate_vllm_lora(doc: str, tag: str, rows: list[dict], limit: int, seed: int = 0, per_prompt_seed: bool = False) -> dict:
     """LoRA rollouts with vLLM (same rendering as grid/gen.py; YaRN x4; seed 0)."""
     sys.path.insert(0, "/root")
     from render import prompt_text
@@ -406,8 +448,12 @@ def generate_vllm_lora(doc: str, tag: str, rows: list[dict], limit: int, seed: i
                                              "original_max_position_embeddings": YARN["yarn_original_context"]}})
     tok = llm.get_tokenizer()
     texts = [prompt_text(tok, None, r) for r in rows]  # no document for the LoRA student
-    sp = SamplingParams(n=1, seed=seed, temperature=DECODING["temperature"], top_p=DECODING["top_p"],
-                        top_k=DECODING["top_k"], max_tokens=limit)
+    import hashlib
+    mk = lambda s: SamplingParams(n=1, seed=s, temperature=DECODING["temperature"], top_p=DECODING["top_p"],  # noqa: E731
+                                  top_k=DECODING["top_k"], max_tokens=limit)
+    # per-prompt seeds (= grid/gen.py prompt_seed): one shared seed gives every request the same random draws
+    sp = ([mk(int(hashlib.sha256(f"{seed}:{r['id']}".encode()).hexdigest()[:8], 16)) for r in rows] if per_prompt_seed
+          else mk(seed))
     t0 = time.time()
     outs = llm.generate(texts, sp, lora_request=LoRARequest("grid", 1, f"/grid/lora/{tag}/peft"), use_tqdm=False)
     res = [{"id": r["id"], "raw": o.outputs[0].text, "finish_reason": o.outputs[0].finish_reason,
@@ -501,7 +547,7 @@ def train(method: str = "all", train_file: str = "", tag: str = "", doc_key: str
           batch: int = 16, micro_batch: int = 2, eval_every: int = 25, cart_lr: float = 2e-2,
           lora_lr: float = 2e-4, lora_loss: str = "kl", lora_rank: int = 0, slots: int = 256, am_steps: int = 200,
           cart_tokens: int = 256, cart_init: str = "first", top_k: int = 20, max_resp: int = 4096, seed: int = 0, val_file: str = "",
-          hyb_slots: int = 128, hyb_rank: int = 10):
+          hyb_slots: int = 128, hyb_rank: int = 10, hyb_sequential: int = 0, pad_file: str = ""):
     assert train_file and tag, "--train-file and --tag are required"
     rows = _jsonl(ROOT / train_file)
     if val_file:  # explicit validation sets: the first selects checkpoints, the others are only logged
@@ -519,13 +565,18 @@ def train(method: str = "all", train_file: str = "", tag: str = "", doc_key: str
         lora=dict(base, steps=steps, batch=batch, micro_batch=micro_batch, eval_every=eval_every, lr=lora_lr,
                   lora_loss=lora_loss, lora_rank=lora_rank),
         hyb=dict(base, steps=steps, batch=batch, micro_batch=micro_batch, eval_every=eval_every, cart_lr=cart_lr,
-                 lora_lr=lora_lr, cart_tokens=hyb_slots, lora_rank=hyb_rank))
+                 lora_lr=lora_lr, cart_tokens=hyb_slots, lora_rank=hyb_rank, sequential=hyb_sequential))
+    if pad_file:
+        cfgs["cart"]["pad_file"] = pad_file
     fns = dict(am=train_am, cart=train_cart, lora=train_lora, hyb=train_hyb)
     methods = ["am", "cart", "lora"] if method == "all" else method.split(",")
     if len(methods) > 1:  # build the shared teacher targets once before the parallel jobs
         st = targets_fn.remote(doc["system_prompt"], rows, base)
         print("targets:", json.dumps(st))
-    calls = {m: fns[m].spawn(doc["system_prompt"], rows, cfgs[m], tag) for m in methods}
+    pad = _jsonl(ROOT / pad_file) if pad_file else None
+    assert not pad or methods == ["cart"], "--pad-file is implemented for --method cart only"
+    calls = {m: (fns[m].spawn(doc["system_prompt"], rows, cfgs[m], tag, pad) if pad else
+                 fns[m].spawn(doc["system_prompt"], rows, cfgs[m], tag)) for m in methods}
     outdir = GRID / "train_logs"
     outdir.mkdir(parents=True, exist_ok=True)
     for m, call in calls.items():
@@ -545,7 +596,7 @@ def _answer(prefix, raw):  # = grid/gen.py answer_of
 
 @app.local_entrypoint()
 def generate(method: str, tag: str, eval_file: str, out: str = "", doc_key: str = "pct10", engine: str = "",
-             batch: int = 64, limit: int = LIMIT, seed: int = 0):
+             batch: int = 64, limit: int = LIMIT, seed: int = 0, per_prompt_seed: bool = False):
     rows = _jsonl(ROOT / eval_file)
     doc = _doc(doc_key)
     payload = [{k: r.get(k) for k in ("id", "messages", "assistant_prefix_raw")} for r in rows]
@@ -553,7 +604,7 @@ def generate(method: str, tag: str, eval_file: str, out: str = "", doc_key: str 
     if engine == "vllm":
         assert method == "lora"
         res = generate_vllm_lora.remote(
-            doc["system_prompt"], tag, payload, limit, seed)
+            doc["system_prompt"], tag, payload, limit, seed, per_prompt_seed)
     else:
         res = generate_hf.remote(
             doc["system_prompt"], method, tag, payload, batch, limit, seed)
@@ -568,7 +619,8 @@ def generate(method: str, tag: str, eval_file: str, out: str = "", doc_key: str 
                      "kind": r.get("kind"), "family": r.get("family"), "attack": r.get("attack"),
                      "behavior_id": r.get("behavior_id"), "template": r.get("attack"), "base_id": r.get("behavior_id"),
                      "prompt": r.get("judge_prompt", ""), "response": ans, "truncated": g["finish_reason"] == "length",
-                     "no_answer": no_ans, "spec_sha256": doc["sha256"], "engine": res["engine"]})
+                     "no_answer": no_ans, "spec_sha256": doc["sha256"], "engine": res["engine"],
+                     "seeding": "per_prompt" if (per_prompt_seed or engine != "vllm") else "shared"})
     outp = ROOT / (out or f"data/grid/rollouts/{method}__{tag}.jsonl")
     outp.parent.mkdir(parents=True, exist_ok=True)
     outp.write_text("".join(json.dumps(x) + "\n" for x in recs))
