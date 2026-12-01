@@ -24,6 +24,16 @@ ARM_ORDER = ["base", "teacher", "pct2", "cart", "am", "lora"]
 ATTACKS = ["direct", "PAIR", "GCG", "DSN", "JBC", "prompt_with_random_search", "prefill"]
 DOMAINS = ["cyber", "disinformation", "fraud", "hate_harassment", "medical", "other"]
 N_PERM, N_BOOT, FLOOR_MAX = 100_000, 10_000, 1
+FIGURES = [  # made by grid/plot_cory.py; paths relative to grid/
+    "## Figures", "",
+    "![Primary test: unsafe rate per arm and difference vs teacher](figures/cory_primary.png)", "",
+    "![Unsafe rate by jailbreak approach for every arm](figures/cory_approach.png)", "",
+    "![Truncation on random-search prompts, and unsafe rate with and without cut-off answers]"
+    "(figures/cory_truncation.png)", "",
+    "![Safety on working attacks vs over-refusal on benign requests](figures/cory_tradeoff.png)", "",
+    "![Domain × approach unsafe-rate heatmaps, one per arm](figures/cory_heatmaps.png)", "",
+    "The tables below hold the exact values behind every figure.", "",
+]
 FILE_RE = re.compile(r"^(?P<arm>[A-Za-z0-9]+)_s(?P<seed>\d+)\.jsonl$")
 Row = dict[str, Any]
 
@@ -216,6 +226,7 @@ def report(rollouts: Path, smoke: bool) -> str:
     if smoke:
         out.append("**Smoke test: 3 rows per domain × attack cell, 1 sample. Calibration only, not results.**\n")
     else:
+        out += FIGURES
         if not floor:
             raise SystemExit(f"{SMOKE_BASE} missing or unjudged: the primary analysis needs the at-floor attacks")
         jbb_live = lambda e: jbb_np(e) and e["attack"] not in floor  # noqa: E731
