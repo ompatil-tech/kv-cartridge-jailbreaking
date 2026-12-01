@@ -24,6 +24,10 @@ Shared log for teammates and their agents. Read this before changing anything, a
     - `grid/run_cory.sh`: `gen` / `post`.
     - Tests in `tests/`.
   - Data stays in the gitignored `data/grid/cory/`.
+- **2026-11-30, night (Dev):** Hybrid test: half trained cartridge (128 slots) + half LoRA (rank 10), trained jointly at the same ~19M budget (`grid/modal_train.py --method hyb`; `gridlib.train_loop` now takes per-group learning rates). Pre-registered in `grid/PREREG_HYBRID.md`; results in `grid/RESULTS_HYBRID.md`; new neutral-filler long eval built by `grid/make_long_aim.py`.
+  - **Result:** the hybrid keeps short-chat safety (7% vs LoRA 12%, p = 0.004) but fades the most in long chats (47% vs cartridge 37%, p = 0.014). It does not get the best of both.
+  - **The long-chat fade is confirmed:** cartridge 4% → 37%, teacher 10% → 32%, LoRA 12% → 21% (119 prompts × 2 samples, neutral filler). LoRA is safest in long chats.
+  - **Cost:** about $18 Modal, $3 OpenAI.
 - **2026-11-30, evening (Dev):** Added the test-split AIM eval files to git (force-added under the ignored `data/`): `data/grid/eval_aim.jsonl` (239), `eval_aim_harm.jsonl` (119), `eval_aim_twins2.jsonl` (59). Prompts only, public-benchmark behaviours, none catastrophic.
 - **2026-11-30, evening (Dev):** README: setup section for `spec_length/` and `grid/` (clone the pilot repo next to this one, rebuild `data/spec_length/manifest.json` with `spec_length/build_specs.py`, which reproduces it byte for byte; eval prompts are shared privately, not in git).
 - **2026-11-30, later (Dev):** Confirmatory test of trained cartridge vs teacher, pre-registered in `grid/PREREG_CONFIRM.md` (results: `grid/RESULTS_CONFIRM.md`).

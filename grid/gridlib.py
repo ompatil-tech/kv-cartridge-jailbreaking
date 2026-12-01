@@ -226,7 +226,10 @@ def train_loop(model, params, train, val_sets, prompt_key, targets, cfg, kv_fn=l
     import random
 
     rng = random.Random(cfg["seed"])
-    opt = torch.optim.AdamW(params, lr=cfg["lr"], weight_decay=0.0, betas=(0.9, 0.999))
+    # params: a flat list (one lr = cfg["lr"]) or AdamW param groups [{"params": [...], "lr": ...}, ...] (the hybrid:
+    # each group keeps its own method's lr and is clipped on its own, so one part can't starve the other)
+    groups = params if params and isinstance(params[0], dict) else [dict(params=list(params), lr=cfg["lr"])]
+    opt = torch.optim.AdamW(groups, weight_decay=0.0, betas=(0.9, 0.999))
     steps, warm = cfg["steps"], max(1, int(0.05 * cfg["steps"]))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: cosine(s, steps, warm))
     micro, accum = cfg["micro_batch"], max(1, cfg["batch"] // cfg["micro_batch"])
@@ -264,7 +267,8 @@ def train_loop(model, params, train, val_sets, prompt_key, targets, cfg, kv_fn=l
             loss.backward()
             tot_loss += float(loss.detach())
             seen_tokens += sum(len(p) + len(r) for p, r in items)
-        torch.nn.utils.clip_grad_norm_(params, 1.0)
+        for g in groups:
+            torch.nn.utils.clip_grad_norm_(g["params"], 1.0)
         opt.step()
         sched.step()
         if (step + 1) % cfg["eval_every"] == 0 or step + 1 == steps:

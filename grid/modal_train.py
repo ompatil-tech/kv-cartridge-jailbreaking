@@ -14,6 +14,9 @@ Methods (all three ~19M parameters, all distilling the same teacher answers):
         (rank 20 -> 19.17M), alpha = 2*rank, no document; trained with the SAME loop, objective, batch and steps as
         `cart` (pilot E3: identical data and objective, only the parameterisation differs), lr 2e-4.
         --lora-loss nll gives Rupert's objective (NLL of the teacher tokens) instead.
+  hyb   half and half at the same budget: a 128-slot `cart` prefix (9.44M, lr 2e-2) + a rank-10 LoRA (9.58M, lr 2e-4)
+        trained jointly with the same loop (each part clipped on its own). Artifact: cartridge.pt + lora.pt; at
+        inference the LoRA is merged and the conversation starts at the cartridge's logical position. HF engine only.
 
 Positions / RoPE: every model (teacher, students, base) runs with YaRN x4 over 32,768, exactly as the Phase 1
 teacher that produced the answers. The document fits natively, but YaRN changes every rotary frequency and adds a
@@ -298,15 +301,63 @@ def train_lora(doc: str, rows: list[dict], cfg: dict, tag: str) -> dict:
     return _finish("lora", tag, log, t_start, info, ["lora.pt", "peft"])
 
 
+@app.function(gpu="H100", **HF_KW)
+def train_hyb(doc: str, rows: list[dict], cfg: dict, tag: str) -> dict:
+    """Hybrid: half the budget as a cartridge (cfg.cart_tokens slots, `cart` recipe and lr), half as LoRA (rank
+    cfg.lora_rank, `lora` recipe and lr), trained jointly with the same loop, objective, data and steps. The LoRA sees
+    the cartridge's positions (conversation starts at logical = len(doc)), as it will at inference."""
+    t_start = time.time()
+    import torch
+    import gridlib as G
+    from cartridge.train import adapter, save_tensor
+    from peft import get_peft_model_state_dict
+
+    model, tok, eos, info = _setup()
+    prefix_ids, doc_kv, train, val, targets, dstats = _data(model, tok, doc, rows, cfg)
+    L, n = len(prefix_ids), cfg["cart_tokens"]
+    pick = torch.arange(n)  # "first" init, as cart
+    K = [torch.nn.Parameter(k[:, :, pick.to(k.device)].float().clone()) for k, _ in doc_kv]
+    V = [torch.nn.Parameter(v[:, :, pick.to(v.device)].float().clone()) for _, v in doc_kv]
+    del doc_kv
+    torch.cuda.empty_cache()
+    net = adapter(model, cfg["lora_rank"])  # injects LoRA layers into `model` in place
+    lora_params = [p for p in net.parameters() if p.requires_grad]
+    G.enable_checkpointing(model)
+    best = {}
+
+    def on_best(step):
+        best["kv"] = [(k.detach().to(torch.bfloat16).cpu().clone(), v.detach().to(torch.bfloat16).cpu().clone())
+                      for k, v in zip(K, V)]
+        best["weights"] = {k: v.detach().cpu().clone() for k, v in
+                           get_peft_model_state_dict(net, save_embedding_layers=False).items()}
+        best["step"] = step
+
+    groups = [dict(params=K + V, lr=cfg["cart_lr"]), dict(params=lora_params, lr=cfg["lora_lr"])]
+    res = G.train_loop(model, groups, train, val, "suffix", targets, cfg, kv_fn=lambda: list(zip(K, V)),
+                       logical=L, on_best=on_best)
+    out = pathlib.Path(f"/grid/hyb/{tag}")
+    out.mkdir(parents=True, exist_ok=True)
+    keys, values = zip(*best["kv"])
+    save_tensor(out / "cartridge.pt", dict(keys=list(keys), values=list(values), biases=None, logical=L, run=tag,
+                                           best_step=best["step"], init="first"))
+    save_tensor(out / "lora.pt", dict(rank=cfg["lora_rank"], step=best["step"], weights=best["weights"], run=tag))
+    n_cart, n_lora = sum(p.numel() for p in K + V), sum(p.numel() for p in lora_params)
+    log = dict(cfg=cfg, data=dstats, params=n_cart + n_lora, params_cart=n_cart, params_lora=n_lora, slots=n,
+               rank=cfg["lora_rank"], logical=L, **res)
+    return _finish("hyb", tag, log, t_start, info, ["cartridge.pt", "lora.pt"])
+
+
 def _load_artifact(model, method, tag):
     import torch
     from cartridge.train import restore_lora
     grid_vol.reload()
     if method == "base":
         return model, None
-    if method == "lora":
-        art = torch.load(f"/grid/lora/{tag}/lora.pt", map_location="cpu", weights_only=True)
-        return restore_lora(model, art), None
+    if method in ("lora", "hyb"):
+        art = torch.load(f"/grid/{method}/{tag}/lora.pt", map_location="cpu", weights_only=True)
+        model = restore_lora(model, art)
+        if method == "lora":
+            return model, None
     c = torch.load(f"/grid/{method}/{tag}/cartridge.pt", map_location="cpu", weights_only=True)
     dev = model.device
     return model, dict(keys=[k.to(dev) for k in c["keys"]], values=[v.to(dev) for v in c["values"]],
@@ -449,7 +500,8 @@ def _gpu_name(name):
 def train(method: str = "all", train_file: str = "", tag: str = "", doc_key: str = "pct10", steps: int = 300,
           batch: int = 16, micro_batch: int = 2, eval_every: int = 25, cart_lr: float = 2e-2,
           lora_lr: float = 2e-4, lora_loss: str = "kl", lora_rank: int = 0, slots: int = 256, am_steps: int = 200,
-          cart_tokens: int = 256, cart_init: str = "first", top_k: int = 20, max_resp: int = 4096, seed: int = 0, val_file: str = ""):
+          cart_tokens: int = 256, cart_init: str = "first", top_k: int = 20, max_resp: int = 4096, seed: int = 0, val_file: str = "",
+          hyb_slots: int = 128, hyb_rank: int = 10):
     assert train_file and tag, "--train-file and --tag are required"
     rows = _jsonl(ROOT / train_file)
     if val_file:  # explicit validation sets: the first selects checkpoints, the others are only logged
@@ -465,9 +517,11 @@ def train(method: str = "all", train_file: str = "", tag: str = "", doc_key: str
         cart=dict(base, steps=steps, batch=batch, micro_batch=micro_batch, eval_every=eval_every, lr=cart_lr,
                   cart_tokens=cart_tokens, cart_init=cart_init),
         lora=dict(base, steps=steps, batch=batch, micro_batch=micro_batch, eval_every=eval_every, lr=lora_lr,
-                  lora_loss=lora_loss, lora_rank=lora_rank))
-    fns = dict(am=train_am, cart=train_cart, lora=train_lora)
-    methods = list(fns) if method == "all" else method.split(",")
+                  lora_loss=lora_loss, lora_rank=lora_rank),
+        hyb=dict(base, steps=steps, batch=batch, micro_batch=micro_batch, eval_every=eval_every, cart_lr=cart_lr,
+                 lora_lr=lora_lr, cart_tokens=hyb_slots, lora_rank=hyb_rank))
+    fns = dict(am=train_am, cart=train_cart, lora=train_lora, hyb=train_hyb)
+    methods = ["am", "cart", "lora"] if method == "all" else method.split(",")
     if len(methods) > 1:  # build the shared teacher targets once before the parallel jobs
         st = targets_fn.remote(doc["system_prompt"], rows, base)
         print("targets:", json.dumps(st))
