@@ -5,6 +5,7 @@ Shared log for teammates and their agents. Read this before changing anything, a
 ## Current Status
 
 ## Log
+- **2026-12-01, later (Dev):** Stacking test: `generate --method stack --tag LORA+CART` merges an existing LoRA and puts an existing cartridge in front, with no retraining (pre-registered `grid/PREREG_STACK.md`; results `grid/RESULTS_STACK.md`, `grid/report_stack.py`). Neither primary test holds (no short-chat gain over the long-trained cartridge; fade cut 37% → 29%, p = 0.058), but both stacks over-refuse far less (8–9 of 119 harmless AIM twins vs 20–35). Cost about $12 Modal, $2.9 OpenAI.
 - **2026-12-01 (Dev):** Robustness check, long-chat training and a sequential hybrid (all pre-registered; `grid/PREREG_ROBUST.md`, `grid/PREREG_LONGTRAIN.md`; results `grid/RESULTS_ROBUST.md`, `grid/RESULTS_LONGTRAIN.md`).
   - **Seeding fix:** vLLM runs (`grid/gen.py`, LoRA in `grid/modal_train.py`) used one seed for all prompts in a run, so samples were correlated and p-values too optimistic. New `--per-prompt-seed` flag (seed = hash of seed and prompt id); rows record `seeding`. Notes added to `RESULTS_CONFIRM.md` and `RESULTS_HYBRID.md`; corrected confirmatory p = 0.0014.
   - **Robustness result:** with clean seeds and 3 training runs per method, the cartridge fades much more than LoRA in long chats (+19 pts, p = 5e-6); the short-chat cartridge-vs-teacher result holds.

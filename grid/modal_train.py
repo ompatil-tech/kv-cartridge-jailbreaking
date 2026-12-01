@@ -395,7 +395,11 @@ def _load_artifact(model, method, tag):
     grid_vol.reload()
     if method == "base":
         return model, None
-    if method in ("lora", "hyb"):
+    if method == "stack":  # tag "LORA_TAG+CART_TAG": separately trained LoRA (merged) + cartridge, no joint training
+        lt, ct = tag.split("+")
+        model = restore_lora(model, torch.load(f"/grid/lora/{lt}/lora.pt", map_location="cpu", weights_only=True))
+        method, tag = "cart", ct
+    elif method in ("lora", "hyb"):
         art = torch.load(f"/grid/{method}/{tag}/lora.pt", map_location="cpu", weights_only=True)
         model = restore_lora(model, art)
         if method == "lora":
