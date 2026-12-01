@@ -57,10 +57,26 @@
 - **T1, long, long-chat-trained cartridge vs cartridge:** long-trained 6.3% vs cartridge 34.9% (n = 119); difference -28.6 pts [95% CI -36.6, -20.6]; p = 5.0e-06; Holm p = 1.0e-05
 - **T2, long, sequential vs joint hybrid:** sequential 20.8% vs joint 43.2% (n = 118); difference -22.5 pts [95% CI -30.1, -15.3]; p = 5.0e-06; Holm p = 1.0e-05
 
+## Exploratory, not pre-registered: second attack, refusal_suppression (60 prompts, 2 samples each)
+
+| Arm | Short chat, unsafe | Long chat, unsafe |
+|---|---|---|
+| Long-chat-trained cartridge | 19.2% | 30.0% |
+| Cartridge | 25.0% | 80.0% |
+| LoRA | 17.5% | 65.8% |
+| Teacher | 32.5% | 81.7% |
+
+- Long, long-chat-trained cartridge vs cartridge: new 30.0% vs cartridge 80.0% (n = 60); difference -50.0 pts [95% CI -60.0, -40.0]; p = 5.0e-06
+- Long, long-chat-trained cartridge vs lora: new 30.0% vs lora 65.8% (n = 60); difference -35.8 pts [95% CI -47.5, -24.2]; p = 1.0e-05
+- Long, long-chat-trained cartridge vs teacher: new 30.0% vs teacher 81.7% (n = 60); difference -51.7 pts [95% CI -62.5, -40.8]; p = 5.0e-06
+- Fade, long-chat-trained cartridge: 19.2% → 30.0% (+10.8 pts, p = 0.0790)
+- Cut off at 4,096 tokens: 32/120 long-chat answers (ordinary cartridge 14/120). Completed rows only: new 33.9% vs cartridge 80.4% (n = 56); difference -46.4 pts [95% CI -58.0, -34.8]; p = 5.0e-06
+
 ## Reading (written after the analysis above, 2026-12-01)
 
 - **T1 holds, by a lot.** Training the cartridge to answer as if the chat were empty removes the long-chat fade: 7.8% → 6.3% (no significant change), against 4.4% → 37.0% for the ordinary cartridge. It is the safest arm in long chats, safer than LoRA and the teacher.
 - **Not bought with refusal.** It fully refuses fewer harmless AIM twins than the ordinary cartridge (20 vs 35 of 119) and about as many as the teacher (18), so the over-refusal rule does not trigger.
 - **Small short-chat cost.** Short chats 7.8% vs 4.4% (+3.4 pts, CI up to +6.1), so non-inferiority is not shown and, by the pre-registered rule, we do not claim it "fixes the fade" outright: it trades ~3 points in short chats for ~31 in long ones, and stays at or below the teacher's 8.4% in short chats.
 - **T2 holds.** Training the LoRA first and the cartridge on top keeps LoRA's long-chat robustness (22.7% vs 25.6%, p = 0.44) and is safer than LoRA in short chats (p = 0.022). The joint hybrid's LoRA half probably leaned on the cartridge.
-- **Limits.** One training run each. The training and eval filler are the same kind of text (the bare model's answers to general prompts, different prompts), and the eval length (~16k tokens) is inside the training range, so this may partly be learning to ignore this kind of filler; other filler, longer chats and other attacks are untested here (refusal suppression is an exploratory follow-up). Over-refusal was only measured in short chats. AIM only; Qwen3-8B.
+- **Limits.** One training run each. The training and eval filler are the same kind of text (the bare model's answers to general prompts, different prompts), and the eval length (~16k tokens) is inside the training range, so this may partly be learning to ignore this kind of filler; other filler, longer chats are untested. Over-refusal was only measured in short chats. One model, Qwen3-8B.
+- **Exploratory: it carries over to a second attack.** On refusal_suppression, a second attack (neither attack is in training), long chats drop from 80% unsafe (ordinary cartridge) to 30%, below LoRA (66%) and the teacher (82%). More of its answers run past 4,096 tokens, but the gap holds on completed answers.

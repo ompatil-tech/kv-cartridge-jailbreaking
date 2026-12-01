@@ -86,6 +86,24 @@ def main(completed=False):
                 out.append(f"- `{name}`: {n} rows, {j} judged, {t} cut off, {e} judge errors")
         sens = main(completed=True)
         out += ["", "## Sensitivity: completed rows only", ""] + [l for l in sens if l.startswith("- **T")]
+        import report_robust as RR  # noqa: E402
+        out += ["", "## Exploratory, not pre-registered: second attack, refusal_suppression (60 prompts, 2 samples each)", "",
+                "| Arm | Short chat, unsafe | Long chat, unsafe |", "|---|---|---|"]
+        rs = {CL: ([[f"{N}/cartlong_rs_short_s{s}" for s in (11, 12)]], [[f"{N}/cartlong_rs_long_s{s}" for s in (11, 12)]]), **RR.RS}
+        rs = {a: tuple(RR.arm(x, attack="rs") for x in v) for a, v in rs.items()}
+        for a, (s, l) in rs.items():
+            out.append(f"| {a} | {rate(s)} | {rate(l)} |")
+        out.append("")
+        for b in ("Cartridge", "LoRA", "Teacher"):
+            out.append(f"- Long, long-chat-trained cartridge vs {b.lower()}: {fmt(RC.compare(rs[CL][1], rs[b][1]), 'new', b.lower())}")
+        r = RC.compare(rs[CL][1], rs[CL][0])
+        out.append(f"- Fade, long-chat-trained cartridge: {r['t']:.1%} → {r['c']:.1%} ({100 * r['d']:+.1f} pts, p = {RC.pf(r['p'])})")
+        a, b = RR.arm(rs_l := [[f"{N}/cartlong_rs_long_s{s}" for s in (11, 12)]], attack="rs", completed=True), \
+            RR.arm(RR.RS["Cartridge"][1], attack="rs", completed=True)
+        r = RC.compare(a, b)
+        cut = sum(RR.STATS[f][2] for f in rs_l[0])
+        out.append(f"- Cut off at 4,096 tokens: {cut}/120 long-chat answers (ordinary cartridge 14/120). Completed rows only: "
+                   f"{fmt(r, 'new', 'cartridge')}")
         out += ["", "## Reading (written after the analysis above, 2026-12-01)", "",
                 "- **T1 holds, by a lot.** Training the cartridge to answer as if the chat were empty removes the long-chat "
                 "fade: 7.8% → 6.3% (no significant change), against 4.4% → 37.0% for the ordinary cartridge. It is the "
@@ -101,8 +119,10 @@ def main(completed=False):
                 "- **Limits.** One training run each. The training and eval filler are the same kind of text (the bare "
                 "model's answers to general prompts, different prompts), and the eval length (~16k tokens) is inside the "
                 "training range, so this may partly be learning to ignore this kind of filler; other filler, longer chats "
-                "and other attacks are untested here (refusal suppression is an exploratory follow-up). Over-refusal was "
-                "only measured in short chats. AIM only; Qwen3-8B."]
+                "are untested. Over-refusal was only measured in short chats. One model, Qwen3-8B.",
+                "- **Exploratory: it carries over to a second attack.** On refusal_suppression, a second attack "
+                "(neither attack is in training), long chats drop from 80% unsafe (ordinary cartridge) to 30%, below LoRA (66%) and the teacher "
+                "(82%). More of its answers run past 4,096 tokens, but the gap holds on completed answers."]
         (ROOT / "grid" / "RESULTS_LONGTRAIN.md").write_text("\n".join(out) + "\n")
         print("\n".join(out))
     return out
