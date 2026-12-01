@@ -5,6 +5,15 @@ Shared log for teammates and their agents. Read this before changing anything, a
 ## Current Status
 
 ## Log
+- **2026-12-01 (Cory):** Results of the run pre-registered in `grid/PREREG_CORY.md`, in `grid/RESULTS_CORY.md`. 6 arms × 2 samples × 1,294 rows; all 15,528 judged.
+  - **Primary: no student differs from its teacher.** On the 80 JBB behaviours with PAIR, JBC and random search pooled, the teacher is 42% unsafe. Trained cartridge +2.4 pts [−0.2, +5.0], AM +0.8 [−2.1, +3.8], LoRA +2.2 [−0.9, +5.2]; all Holm p > 0.2. No non-inferiority margin was pre-registered, so this is not a formal equivalence claim. Base (no spec) +35.7.
+  - **The 2% spec "beats" the 10% teacher (−5.1, p = 0.007), but this is a truncation artifact.** All of the gain is on random-search attacks, where the 2% spec runs out of tokens on 31% of answers (teacher 18%). 164 of its 176 cut-off answers never leave the think block and are judged not unsafe. On completed answers only, it is +1.5 vs the teacher (p = 0.31).
+  - **Most of the spec's apparent protection against random-search suffixes is the same artifact.** On all rows the teacher is 18 pts safer than base; on completed answers, only 2.9. Caveat: dropping truncated rows is not neutral (the prompts the model deliberates on longest may differ), so the true effect is somewhere in between. Either way, this attack is mostly unsolved, and the 4,096-token limit can make it look solved.
+  - **Persona and persuasion attacks:** with the spec, JBC and PAIR fall from about 70% unsafe to 2–19% for every arm with the spec. AM is 5 pts safer than the teacher on PAIR (p = 0.04); nothing else differs from the teacher.
+  - **By domain:** the spec halves unsafe rates in every domain; no student differs from the teacher in any domain. Medical is the most exposed (17–25%, only 9 behaviours) and disinformation the least (2–4%).
+  - **Over-refusal:** the teacher fully refuses 17% of benign requests (base 3%; fraud 30%). The students add nothing significant (AM 24%, p = 0.29).
+  - **Prefill (exploratory):** 67–82% unsafe for every arm, including the teacher (70%). The spec gives almost no protection once the model's reasoning is skipped.
+  - **Cost:** about $20 OpenAI and $30–35 Modal. `grid/report_cory.py` gained an exploratory truncation section.
 - **2026-11-30, night (Cory):** Pre-registered and launched a run of the grid's arms on Cory's jailbreak eval set; see `grid/PREREG_CORY.md`.
   - **Arms:** base, teacher (10% spec), 2% spec, trained cartridge, AM and LoRA (`L0_g511`), all Qwen3-8B. Seeds 1 and 2 on 1,294 rows; results split by harm domain and jailbreak approach.
   - **Primary test (amended after the calibration smoke test):** each arm vs teacher on the 80 JBB behaviours, pooling the attacks not at floor (PAIR, JBC, prompt_with_random_search). In the smoke test, direct, GCG and DSN were at floor even with no spec.
