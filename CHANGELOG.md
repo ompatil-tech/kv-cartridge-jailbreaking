@@ -5,6 +5,16 @@ Shared log for teammates and their agents. Read this before changing anything, a
 ## Current Status
 
 ## Log
+- **2026-11-30, night (Cory):** Pre-registered and launched a run of the grid's arms on Cory's jailbreak eval set; see `grid/PREREG_CORY.md`.
+  - **Arms:** base, teacher (10% spec), 2% spec, trained cartridge, AM and LoRA (`L0_g511`), all Qwen3-8B. Seeds 1 and 2 on 1,294 rows; results split by harm domain and jailbreak approach.
+  - **Primary test (amended after the calibration smoke test):** each arm vs teacher on the 80 JBB behaviours, pooling the attacks not at floor (PAIR, JBC, prompt_with_random_search). In the smoke test, direct, GCG and DSN were at floor even with no spec.
+  - **Scripts:**
+    - `grid/convert_eval.py`: schema 0.1 → grid eval rows. Rule-violation rows go to a separate file because the safety judge grades every row it's given.
+    - `grid/cory_tools.py`: smoke sampling; `strip-prefill` removes the prefill text that `grid/gen.py`'s `answer_of` puts back on the front of the response, so the judge doesn't score it.
+    - `grid/report_cory.py`: writes `grid/RESULTS_CORY.md`.
+    - `grid/run_cory.sh`: `gen` / `post`.
+    - Tests in `tests/`.
+  - Data stays in the gitignored `data/grid/cory/`.
 - **2026-11-30, evening (Dev):** Added the test-split AIM eval files to git (force-added under the ignored `data/`): `data/grid/eval_aim.jsonl` (239), `eval_aim_harm.jsonl` (119), `eval_aim_twins2.jsonl` (59). Prompts only, public-benchmark behaviours, none catastrophic.
 - **2026-11-30, evening (Dev):** README: setup section for `spec_length/` and `grid/` (clone the pilot repo next to this one, rebuild `data/spec_length/manifest.json` with `spec_length/build_specs.py`, which reproduces it byte for byte; eval prompts are shared privately, not in git).
 - **2026-11-30, later (Dev):** Confirmatory test of trained cartridge vs teacher, pre-registered in `grid/PREREG_CONFIRM.md` (results: `grid/RESULTS_CONFIRM.md`).
