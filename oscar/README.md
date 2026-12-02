@@ -54,8 +54,10 @@ It then submits two jobs:
 1. the generation job (an H100 on `gpu-he`, as in the Gemini runs);
 2. the judge job, which starts when the generation job ends.
 
-If the H100 queue is long, pass other sbatch options for the generation job, for example
-`bash kv-cartridge-jailbreaking/oscar/shortspec_submit.sh -p gpu --constraint=a40`.
+If no H100 is free (the H100 nodes can be down or reserved), let the generation job take any GPU with at least
+40 GB in the same partition:
+`bash kv-cartridge-jailbreaking/oscar/shortspec_submit.sh --constraint="h100|a6000|a40" -t 02:00:00`.
+CCV lists A6000 and A40 nodes in gpu-he; the Dec 2 run used an RTX A6000 and finished within the 2-hour limit.
 
 | Step | What | Size |
 |---|---|---|
