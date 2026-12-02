@@ -14,7 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "grid"))
-import gen_oscar as GO  # noqa: E402
+import gen_local as GO  # noqa: E402
 import make_shortspec_inputs as MSI  # noqa: E402
 
 PILOT = ROOT.parent / "safetycartridges"

@@ -1,8 +1,8 @@
-"""Run grid/gen.py's own generation code on a local GPU (Brown's Oscar) instead of Modal, for grid/PREREG_SHORTSPEC.md.
+"""Run grid/gen.py's own generation code on a local GPU instead of Modal, for grid/PREREG_SHORTSPEC.md.
 
-  python3 grid/gen_oscar.py --input data/grid/eval_aim_harm.jsonl --system pct2 --seed 21 --per-prompt-seed \
+  python3 grid/gen_local.py --input data/grid/eval_aim_harm.jsonl --system pct2 --seed 21 --per-prompt-seed \
       --out data/grid/rollouts_shortspec/pct2_short_s21.jsonl
-  python3 grid/gen_oscar.py ... --render-only --limit 3    # CPU check: build and render the prompts, count tokens, no GPU
+  python3 grid/gen_local.py ... --render-only --limit 3    # CPU check: build and render the prompts, count tokens, no GPU
 
 Nothing is copied from gen.py. prompt_seed, _gen (vLLM settings, YaRN, rendering through grid/render.py, sampling),
 answer_of and _jsonl are executed from gen.py's own source, read with ast, so Modal is never imported and a later change
@@ -29,7 +29,7 @@ MANIFEST = ROOT / "data" / "spec_length" / "manifest.json"
 FUNCS = ("prompt_seed", "_gen", "answer_of", "_jsonl")
 CONSTS = ("VLLM_VERSION", "NATIVE_MAX_POS", "SAMPLING", "N_DEMOS")
 TRANSFORMERS_VERSION = "4.57.1"  # gen.py's Modal image pins transformers==4.57.1
-RUNNER = "grid/gen_oscar.py"
+RUNNER = "grid/gen_local.py"
 
 
 def load_gen():

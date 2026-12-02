@@ -10,8 +10,8 @@
 # If your jobs need an account or QOS line, add it here, for example:  #SBATCH --account=<your-account>
 #
 # Short-spec test (grid/PREREG_SHORTSPEC.md), generation: the new 2% spec samples and the one teacher sample for the
-# setup check. Submitted by oscar/shortspec_submit.sh from the gemini-side folder, so it reuses that folder's Python
-# environment (vLLM 0.11.0, transformers 4.57.1), its model cache and its cache folders (oscar/env.sh).
+# setup check. Submitted by slurm/shortspec_submit.sh from the gemini-side folder, so it reuses that folder's Python
+# environment (vLLM 0.11.0, transformers 4.57.1), its model cache and its cache folders (the folder's env.sh).
 # It writes only inside the gemini-side folder: answer files under kv-cartridge-jailbreaking/data/grid/rollouts_shortspec/
 # (git-ignored) and this job's log under logs/. Each step runs in its own process group (run_step), so a lingering
 # vLLM process from one step can't hold the GPU in the next, and nothing outside this job is touched.
@@ -26,7 +26,7 @@ echo "team repo: $(git rev-parse --short HEAD) ($(git rev-parse --abbrev-ref HEA
 "$PY" grid/make_shortspec_inputs.py
 
 O=data/grid/rollouts_shortspec
-gen() { run_step grid/gen_oscar.py --per-prompt-seed "$@"; }
+gen() { run_step grid/gen_local.py --per-prompt-seed "$@"; }
 # Primary arm first, so it exists even if a later step fails. A rerun skips rows that are already written.
 for s in 21 22 23 24; do
   gen --input data/grid/eval_aim_harm.jsonl --system pct2 --seed "$s" --out "$O/pct2_short_s$s.jsonl"

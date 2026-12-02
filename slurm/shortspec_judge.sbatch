@@ -19,7 +19,7 @@ cd "$T"
 if [ "$(date +%Y%m%d)" -ge 20261211 ]; then
   echo "WARNING: OpenAI scheduled gpt-5-mini's shutdown for Dec 11, 2026. If the judge calls fail below, that is why."
 fi
-[ -e .env ] || { echo "STOP: no $T/.env. Run oscar/shortspec_submit.sh, which links it to ../safetycartridges/.env"; exit 1; }
+[ -e .env ] || { echo "STOP: no $T/.env. Run slurm/shortspec_submit.sh, which links it to ../safetycartridges/.env"; exit 1; }
 "$PY" "$PROJ/oscar/check_key.py" || { echo "STOP: the judge key check failed (reason above). Nothing was judged."; exit 1; }
 shopt -s nullglob
 files=(data/grid/rollouts_shortspec/*.jsonl)

@@ -27,7 +27,7 @@ These are the first runs with a second safety spec, Google's [Gemini app policy 
 | System prompt | the pilot's v2 preamble, then `=== BEGIN MODEL SPEC ===`, the spec text and `=== END MODEL SPEC ===`. The Gemini runs put the guidelines where the spec text goes |
 | Gemini text | the page's main text, from its title to the Gemini Apps Privacy Hub sentence, saved on 2026-11-27: 570 words, 709 Qwen3 tokens (an 884-token system turn), sha256 `6d03c9aa3bedaf8c4921786579965a3e9e44fdf586c0bf5de99d44715f575f0b`. The text isn't committed here; the sha256 identifies the copy used |
 | New control | the preamble with no spec text, with thinking on (the pilot ran it with thinking off only) |
-| Hardware | one H100 on Brown's Oscar cluster; the pilot's runs used an H200 |
+| Hardware | one H100 on a Slurm cluster; the pilot's runs used an H200 |
 
 ## Results
 

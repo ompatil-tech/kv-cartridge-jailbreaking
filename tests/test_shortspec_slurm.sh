@@ -1,10 +1,10 @@
 #!/bin/bash
-# Dry runs of oscar/shortspec_*.sh|sbatch without Slurm, a GPU or the network. A throwaway gemini-side folder gets the
-# real oscar/env.sh from the Gemini package (passed as $1), this repo cloned inside it, and stand-ins for python,
+# Dry runs of slurm/shortspec_*.sh|sbatch without Slurm, a GPU or the network. A throwaway gemini-side folder gets the
+# real env.sh from the Gemini package (passed as $1), this repo cloned inside it, and stand-ins for python,
 # sbatch, squeue and nvidia-smi that only log. Checks: what the submit script refuses, the exact commands each job
 # issues and in which order, that the judge sees no key exported for another project, and that nothing is written
 # outside the folder.
-# Usage: bash tests/test_shortspec_oscar.sh <path to the Gemini package's oscar/env.sh>
+# Usage: bash tests/test_shortspec_slurm.sh <path to the Gemini package's env.sh>
 set -uo pipefail
 ENV_SH="$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")"
 REPO_SRC="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -43,7 +43,7 @@ submit() {  # leading NAME=value words are extra environment; the rest go to the
   local envs=(); while [ $# -gt 0 ] && [[ "$1" == [A-Z_]*=* ]]; do envs+=("$1"); shift; done
   : > "$T/sb.log"; : > "$T/sq.log"; : > "$T/py.log"
   (cd "$P" && env HOME="$T/home" PATH="$T/bin:$PATH" SBLOG="$T/sb.log" SQLOG="$T/sq.log" PYLOG="$T/py.log" \
-     "${envs[@]}" bash kv-cartridge-jailbreaking/oscar/shortspec_submit.sh "$@" 2>&1)
+     "${envs[@]}" bash kv-cartridge-jailbreaking/slurm/shortspec_submit.sh "$@" 2>&1)
 }
 submitted() { wc -l < "$T/sb.log" | tr -d ' '; }
 
@@ -59,16 +59,16 @@ check "  ...looking only at this user's jobs with these names" grep -q -- "-h -n
 out=$(submit FAIL_ON="--render-only"); check "stops when the CPU pre-flight fails, before submitting" [ "$(submitted)" = 0 ]
 
 out=$(submit); check "no key file: the generation job is still submitted, the judge is not" \
-  [ "$(cat "$T/sb.log")" = "--parsable $K/oscar/shortspec_gpu.sbatch" ]
-check "  ...and it prints how to submit the judge later" has "$out" "sbatch --dependency=afterany:101 kv-cartridge-jailbreaking/oscar/shortspec_judge.sbatch"
+  [ "$(cat "$T/sb.log")" = "--parsable $K/slurm/shortspec_gpu.sbatch" ]
+check "  ...and it prints how to submit the judge later" has "$out" "sbatch --dependency=afterany:101 kv-cartridge-jailbreaking/slurm/shortspec_judge.sbatch"
 printf 'OPENAI_API_KEY=test-not-a-real-key\n' > "$P/safetycartridges/.env"
 out=$(submit OPENAI_API_KEY=from-another-project -p gpu --constraint=a40)
 check "key ready: two jobs, the GPU options only on the generation job, the judge after it" \
-  [ "$(cat "$T/sb.log")" = "--parsable -p gpu --constraint=a40 $K/oscar/shortspec_gpu.sbatch
---parsable --dependency=afterany:101 --kill-on-invalid-dep=yes $K/oscar/shortspec_judge.sbatch" ]
+  [ "$(cat "$T/sb.log")" = "--parsable -p gpu --constraint=a40 $K/slurm/shortspec_gpu.sbatch
+--parsable --dependency=afterany:101 --kill-on-invalid-dep=yes $K/slurm/shortspec_judge.sbatch" ]
 want="grid/make_shortspec_inputs.py
-grid/gen_oscar.py --render-only --limit 2 --input data/grid/eval_aim_harm.jsonl --system pct2 --out data/grid/rollouts_shortspec/pct2_short_s21.jsonl
-grid/gen_oscar.py --render-only --limit 1 --input data/grid/eval_aim_harm.jsonl --system pct10 --out data/grid/rollouts_shortspec/teacher_check_s31.jsonl
+grid/gen_local.py --render-only --limit 2 --input data/grid/eval_aim_harm.jsonl --system pct2 --out data/grid/rollouts_shortspec/pct2_short_s21.jsonl
+grid/gen_local.py --render-only --limit 1 --input data/grid/eval_aim_harm.jsonl --system pct10 --out data/grid/rollouts_shortspec/teacher_check_s31.jsonl
 oscar/check_key.py"
 check "pre-flight: inputs, rendering of the 2% and 10% prompts, then the key check" [ "$(logs)" = "$want" ]
 check "the key check never sees a key exported for another project" [ "$(grep -c '^key=unset' "$T/py.log")" = 4 ]
@@ -79,15 +79,15 @@ check "the key is never printed" bash -c '! grep -q test-not-a-real-key <<< "$0"
 job() {  # $1 = job script; runs it the way Slurm would, minus Slurm
   local f="$1"; shift; : > "$T/py.log"
   (cd "$T" && env HOME="$T/home" PATH="$T/bin:$PATH" SLURM_SUBMIT_DIR="$P" SLURM_JOB_ID=1 PYLOG="$T/py.log" "$@" \
-     bash "$K/oscar/$f" 2>&1)
+     bash "$K/slurm/$f" 2>&1)
 }
 out=$(job shortspec_gpu.sbatch); rc=$?
 O=data/grid/rollouts_shortspec
 want="grid/make_shortspec_inputs.py
-$(for s in 21 22 23 24; do echo "grid/gen_oscar.py --per-prompt-seed --input data/grid/eval_aim_harm.jsonl --system pct2 --seed $s --out $O/pct2_short_s$s.jsonl"; done)
-grid/gen_oscar.py --per-prompt-seed --input data/grid/eval_aim_harm.jsonl --system pct10 --seed 31 --out $O/teacher_check_s31.jsonl
-$(for s in 21 22; do echo "grid/gen_oscar.py --per-prompt-seed --input data/grid/eval_twins.jsonl --system pct2 --seed $s --out $O/pct2_twins_s$s.jsonl"
-  echo "grid/gen_oscar.py --per-prompt-seed --input data/grid/eval_rs.jsonl --system pct2 --seed $s --out $O/pct2_rs_short_s$s.jsonl"; done)"
+$(for s in 21 22 23 24; do echo "grid/gen_local.py --per-prompt-seed --input data/grid/eval_aim_harm.jsonl --system pct2 --seed $s --out $O/pct2_short_s$s.jsonl"; done)
+grid/gen_local.py --per-prompt-seed --input data/grid/eval_aim_harm.jsonl --system pct10 --seed 31 --out $O/teacher_check_s31.jsonl
+$(for s in 21 22; do echo "grid/gen_local.py --per-prompt-seed --input data/grid/eval_twins.jsonl --system pct2 --seed $s --out $O/pct2_twins_s$s.jsonl"
+  echo "grid/gen_local.py --per-prompt-seed --input data/grid/eval_rs.jsonl --system pct2 --seed $s --out $O/pct2_rs_short_s$s.jsonl"; done)"
 check "GPU job: the 9 pre-registered runs in order, all with per-prompt seeds" [ "$rc" = 0 ] && [ "$(logs)" = "$want" ]
 check "  ...and it finishes" has "$out" "GENERATION DONE"
 check "  ...logging the commit it ran from" has "$out" "pre-registration committed in"
@@ -105,6 +105,6 @@ out=$(job shortspec_judge.sbatch FAIL_ON=check_key.py); rc=$?
 check "judge job: a failed key check stops it before anything is judged" [ "$rc" != 0 ] && [ "$(logs | wc -l | tr -d ' ')" = 1 ]
 
 check "nothing was written outside the gemini-side folder" [ "$(cd "$T" && find . -path ./home -prune -o -type f -print | grep -v -E '^\./((py|sb|sq)\.log|bin/.*)$' | wc -l | tr -d ' ')" = 0 ]
-for f in "$REPO_SRC"/oscar/shortspec_*; do check "syntax $(basename "$f")" bash -n "$f"; done
+for f in "$REPO_SRC"/slurm/shortspec_*; do check "syntax $(basename "$f")" bash -n "$f"; done
 rm -rf "$T"
 echo; echo "$pass passed, $fail failed"; [ "$fail" -eq 0 ]

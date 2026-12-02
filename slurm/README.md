@@ -1,8 +1,8 @@
-# Running the short-spec test on Brown's Oscar cluster
+# Running the short-spec test on a Slurm GPU cluster
 
 The test is pre-registered in `grid/PREREG_SHORTSPEC.md`: the trained cartridge (existing samples) against the 2% spec
-in context (new samples), on the 119 test-split AIM prompts. These scripts make the new samples on one Oscar GPU with
-`grid/gen.py`'s own generation code (`grid/gen_oscar.py`), judge them with `spec_length/judge.py`, and write
+in context (new samples), on the 119 test-split AIM prompts. These scripts make the new samples on one cluster GPU with
+`grid/gen.py`'s own generation code (`grid/gen_local.py`), judge them with `spec_length/judge.py`, and write
 `grid/RESULTS_SHORTSPEC.md` (aggregates only).
 
 They reuse the `gemini-side` folder from the Gemini runs: its Python environment (vLLM 0.11.0, transformers 4.57.1,
@@ -18,27 +18,27 @@ git fetch https://github.com/cory-wu/kv-cartridge-jailbreaking.git main
 git switch -c shortspec-test FETCH_HEAD          # a new branch on the team's latest main
 unzip -o ~/Downloads/shortspec-package.zip        # adds 10 new files and changes none
 git status --short                                # expect exactly the 10 files below, all new (??)
-git add grid/PREREG_SHORTSPEC.md grid/gen_oscar.py grid/make_shortspec_inputs.py grid/report_shortspec.py \
-        oscar tests/test_shortspec.py tests/test_shortspec_oscar.sh
-git commit -m "Pre-register the short-spec test and add its Oscar runner"
+git add grid/PREREG_SHORTSPEC.md grid/gen_local.py grid/make_shortspec_inputs.py grid/report_shortspec.py \
+        slurm tests/test_shortspec.py tests/test_shortspec_slurm.sh
+git commit -m "Pre-register the short-spec test and add its cluster runner"
 git push -u origin shortspec-test
 ```
 
-The 10 files: `grid/PREREG_SHORTSPEC.md`, `grid/gen_oscar.py`, `grid/make_shortspec_inputs.py`,
-`grid/report_shortspec.py`, `oscar/README.md`, `oscar/shortspec_gpu.sbatch`, `oscar/shortspec_judge.sbatch`,
-`oscar/shortspec_submit.sh`, `tests/test_shortspec.py` (9 checks, `python3 -m pytest tests/test_shortspec.py`) and
-`tests/test_shortspec_oscar.sh` (26 dry-run checks of the Oscar scripts; it takes the path of the Gemini package's
-`oscar/env.sh`).
+The 10 files: `grid/PREREG_SHORTSPEC.md`, `grid/gen_local.py`, `grid/make_shortspec_inputs.py`,
+`grid/report_shortspec.py`, `slurm/README.md`, `slurm/shortspec_gpu.sbatch`, `slurm/shortspec_judge.sbatch`,
+`slurm/shortspec_submit.sh`, `tests/test_shortspec.py` (9 checks, `python3 -m pytest tests/test_shortspec.py`) and
+`tests/test_shortspec_slurm.sh` (26 dry-run checks of the job scripts; it takes the path of the Gemini package's
+`env.sh`).
 
 If this is a fresh clone, set the no-reply email before committing:
 `git config user.email 244842618+ompatil-tech@users.noreply.github.com`.
 
-## 2. On Oscar: clone next to the pilot repo and submit
+## 2. On the cluster: clone next to the pilot repo and submit
 
 ```bash
-cd ~/scratch/gemini-side                          # the folder with oscar/env.sh, safetycartridges/ and venv/
+cd ~/scratch/gemini-side                          # the Gemini runs' folder: job settings, safetycartridges/, venv/
 git clone -b shortspec-test https://github.com/ompatil-tech/kv-cartridge-jailbreaking.git
-bash kv-cartridge-jailbreaking/oscar/shortspec_submit.sh
+bash kv-cartridge-jailbreaking/slurm/shortspec_submit.sh
 ```
 
 `shortspec_submit.sh` first checks, on the login node and without a GPU:
@@ -56,8 +56,8 @@ It then submits two jobs:
 
 If no H100 is free (the H100 nodes can be down or reserved), let the generation job take any GPU with at least
 40 GB in the same partition:
-`bash kv-cartridge-jailbreaking/oscar/shortspec_submit.sh --constraint="h100|a6000|a40" -t 02:00:00`.
-CCV lists A6000 and A40 nodes in gpu-he; the Dec 2 run used an RTX A6000 and finished within the 2-hour limit.
+`bash kv-cartridge-jailbreaking/slurm/shortspec_submit.sh --constraint="h100|a6000|a40" -t 02:00:00`.
+The cluster lists A6000 and A40 nodes in gpu-he; the Dec 2 run used an RTX A6000 and finished within the 2-hour limit.
 
 | Step | What | Size |
 |---|---|---|
@@ -81,7 +81,7 @@ ls data/grid/rollouts_conf | head -3              # expect cart_L0_g511_s1.jsonl
 ```
 
 Read the "Setup check" section first. Prompt tokens must match Dev's rows exactly, there must be one judge version,
-and the Oscar teacher's rate must not differ from the Modal teacher with p < 0.01. If a check fails, stop and record
+and the cluster teacher's rate must not differ from the Modal teacher with p < 0.01. If a check fails, stop and record
 it under Deviations in the pre-registration before reading S1.
 
 ## Rules

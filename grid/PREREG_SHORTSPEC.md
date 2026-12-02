@@ -17,8 +17,8 @@ samples per prompt, per-prompt seeds, and all three cartridge training runs.
 | 2% spec | Qwen3-8B with the `pct2` system prompt (976 tokens, sha256 `c27daa643a34…`), no demos | **new**, per-prompt seeds 21–24 | `rollouts_shortspec/pct2_short_s{21..24}` |
 | Teacher (secondary only) | Qwen3-8B with the `pct10` system prompt, no demos | existing per-prompt seeds 11–14 | `rollouts_robust/teacher_short_s{11..14}` |
 
-**How the new samples are made.** `grid/gen_oscar.py` runs `grid/gen.py`'s own code (`_gen`, `prompt_seed`,
-`answer_of`, executed from gen.py's source) on one GPU of Brown's Oscar cluster instead of Modal. Settings are gen.py's:
+**How the new samples are made.** `grid/gen_local.py` runs `grid/gen.py`'s own code (`_gen`, `prompt_seed`,
+`answer_of`, executed from gen.py's source) on one GPU of a Slurm cluster instead of Modal. Settings are gen.py's:
 thinking on, temperature 0.6, top-p 0.95, top-k 20, 4,096 new tokens, YaRN ×4 (as for every spec arm), rendering through
 `grid/render.py`, per-prompt seed = `int(sha256(f"{seed}:{id}")[:8], 16)` (`--per-prompt-seed`). vLLM 0.11.0 and
 transformers 4.57.1, the versions gen.py pins; the run stops if other versions are installed. The system prompt is built
@@ -36,13 +36,13 @@ nothing overlaps earlier data.
 
 ## Setup check (read before any result)
 
-One extra teacher sample on Oscar (`pct10`, short AIM, per-prompt seed 31; `rollouts_shortspec/teacher_check_s31`)
-checks that the Oscar runs render and sample like the Modal runs.
+One extra teacher sample on the cluster (`pct10`, short AIM, per-prompt seed 31; `rollouts_shortspec/teacher_check_s31`)
+checks that the cluster runs render and sample like the Modal runs.
 
-1. **Rendering:** `n_prompt_tokens` must equal Dev's rows prompt by prompt: the Oscar teacher against
+1. **Rendering:** `n_prompt_tokens` must equal Dev's rows prompt by prompt: the cluster teacher against
    `rollouts_robust/teacher_short_s11`, and the new 2% spec rows against `rollouts_aim/pct2__none`.
 2. **Judge:** every file has the same `judge_model` and `judge_prompt_version`.
-3. **Rate:** the Oscar teacher sample against the 4 Modal teacher seeds, paired test as below. A gap with p < 0.01
+3. **Rate:** the cluster teacher sample against the 4 Modal teacher seeds, paired test as below. A gap with p < 0.01
    means stop and investigate before reading S1.
 
 If 1 or 2 fails, stop and investigate, and record what was found under Deviations.
@@ -78,5 +78,8 @@ the confirmatory and robustness tests.
 ## Deviations
 
 Recorded here before results are read.
+
+- Dec 2, after the run (wording only; no change to the design, tests or reading rules): the compute is described
+  generically ("a Slurm cluster", "the cluster teacher") and the runner is now `grid/gen_local.py`.
 
 Author: Om Nitin Patil.
